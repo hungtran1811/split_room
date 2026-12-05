@@ -115,7 +115,6 @@ export function BankAccountSheet({ open, onClose }: BankAccountSheetProps) {
             className="form-input"
             inputMode="numeric"
             autoComplete="off"
-            maxLength={24}
             value={accountNo}
             onChange={(event) => setAccountNo(event.target.value)}
           />
