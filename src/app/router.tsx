@@ -1,9 +1,10 @@
 import { lazy, Suspense } from "react";
-import { HashRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { HashRouter, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { firebaseConfigured } from "../config/firebase";
 import { LoginPage } from "../pages/LoginPage";
 import { BootLoading } from "../shared/ui/BootLoading";
 import { AppShell } from "./AppShell";
+import { RouteErrorBoundary } from "./RouteErrorBoundary";
 import { useSession } from "./SessionContext";
 
 const DashboardPage = lazy(() =>
@@ -25,10 +26,13 @@ const RentPage = lazy(() => import("../pages/RentPage").then((m) => ({ default: 
 const AdminPage = lazy(() => import("../pages/AdminPage").then((m) => ({ default: m.AdminPage })));
 
 function PageOutlet() {
+  const { pathname } = useLocation();
   return (
-    <Suspense fallback={<BootLoading loading title="SplitRoom" />}>
-      <Outlet />
-    </Suspense>
+    <RouteErrorBoundary key={pathname}>
+      <Suspense fallback={<BootLoading loading title="SplitRoom" />}>
+        <Outlet />
+      </Suspense>
+    </RouteErrorBoundary>
   );
 }
 
