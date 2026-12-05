@@ -389,6 +389,26 @@ describe("firestore rules", () => {
       ),
     );
 
+    const ownerDb = authenticatedDb(OWNER_UID);
+    await assertFails(
+      ownerDb.doc(`groups/${GROUP_ID}/members/${MEMBER_UID}`).set(
+        { bankAccountNo: "9999999999" },
+        { merge: true },
+      ),
+    );
+    await assertSucceeds(
+      ownerDb.doc(`groups/${GROUP_ID}/members/${MEMBER_UID}`).set(
+        { displayName: "Member Renamed" },
+        { merge: true },
+      ),
+    );
+    await assertSucceeds(
+      ownerDb.doc(`groups/${GROUP_ID}/members/${OWNER_UID}`).set(
+        { bankBin: "970436", bankAccountNo: "1111111111" },
+        { merge: true },
+      ),
+    );
+
     await assertSucceeds(
       ownRef.update({
         bankBin: firebase.firestore.FieldValue.delete(),

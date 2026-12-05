@@ -63,6 +63,18 @@ service cloud.firestore {
           || (data.bankAccountName is string && data.bankAccountName.size() <= 50));
     }
 
+    function hasNoBankFields(data) {
+      return !data.keys().hasAny(["bankBin", "bankAccountNo", "bankAccountName"]);
+    }
+
+    function bankFieldsUnchanged() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+        "bankBin",
+        "bankAccountNo",
+        "bankAccountName"
+      ]);
+    }
+
     function validMemberWrite(uid) {
       return validMemberData(request.resource.data, uid);
     }
@@ -276,6 +288,7 @@ service cloud.firestore {
         allow create: if (
             isGroupOwner(groupId)
             && validMemberWrite(uid)
+            && (request.auth.uid == uid || hasNoBankFields(request.resource.data))
           )
           || validBootstrapOwnerMemberCreate(groupId, uid);
 
@@ -283,6 +296,7 @@ service cloud.firestore {
             isGroupOwner(groupId)
             && validMemberWrite(uid)
             && memberIdentityUnchanged()
+            && (request.auth.uid == uid || bankFieldsUnchanged())
           )
           || (
             isGroupMember(groupId)
