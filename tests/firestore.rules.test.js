@@ -5,6 +5,8 @@ import {
   initializeTestEnvironment,
 } from "@firebase/rules-unit-testing";
 import fs from "node:fs";
+import firebase from "firebase/compat/app";
+import "firebase/compat/firestore";
 
 const OWNER_UID = "owner-uid";
 const ADMIN_UID = "admin-uid";
@@ -351,6 +353,68 @@ describe("firestore rules", () => {
         },
         { merge: true },
       ),
+    );
+  });
+
+  it("allows members to set and clear only their own valid bank account", async () => {
+    const memberDb = authenticatedDb(MEMBER_UID);
+    const ownRef = memberDb.doc(`groups/${GROUP_ID}/members/${MEMBER_UID}`);
+
+    await assertSucceeds(
+      ownRef.set(
+        {
+          bankBin: "970436",
+          bankAccountNo: "0123456789",
+          bankAccountName: "MEMBER TEST",
+          updatedAt: "now",
+        },
+        { merge: true },
+      ),
+    );
+
+    await assertSucceeds(
+      memberDb.doc(`groups/${GROUP_ID}/members/${OWNER_UID}`).get(),
+    );
+
+    await assertFails(ownRef.set({ bankBin: "97043" }, { merge: true }));
+    await assertFails(ownRef.set({ bankBin: 970436 }, { merge: true }));
+    await assertFails(ownRef.set({ bankAccountNo: "12" }, { merge: true }));
+    await assertFails(ownRef.set({ bankAccountNo: "0123 456 789" }, { merge: true }));
+    await assertFails(ownRef.set({ bankAccountName: "x".repeat(51) }, { merge: true }));
+
+    await assertFails(
+      memberDb.doc(`groups/${GROUP_ID}/members/${OWNER_UID}`).set(
+        { bankBin: "970436", bankAccountNo: "9999999999" },
+        { merge: true },
+      ),
+    );
+
+    const ownerDb = authenticatedDb(OWNER_UID);
+    await assertFails(
+      ownerDb.doc(`groups/${GROUP_ID}/members/${MEMBER_UID}`).set(
+        { bankAccountNo: "9999999999" },
+        { merge: true },
+      ),
+    );
+    await assertSucceeds(
+      ownerDb.doc(`groups/${GROUP_ID}/members/${MEMBER_UID}`).set(
+        { displayName: "Member Renamed" },
+        { merge: true },
+      ),
+    );
+    await assertSucceeds(
+      ownerDb.doc(`groups/${GROUP_ID}/members/${OWNER_UID}`).set(
+        { bankBin: "970436", bankAccountNo: "1111111111" },
+        { merge: true },
+      ),
+    );
+
+    await assertSucceeds(
+      ownRef.update({
+        bankBin: firebase.firestore.FieldValue.delete(),
+        bankAccountNo: firebase.firestore.FieldValue.delete(),
+        bankAccountName: firebase.firestore.FieldValue.delete(),
+      }),
     );
   });
 
