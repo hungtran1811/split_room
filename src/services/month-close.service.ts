@@ -1,4 +1,3 @@
-import { getFunctions, httpsCallable } from "firebase/functions";
 import { collection, getDocs, type Firestore } from "firebase/firestore";
 import { fbApp, db } from "../config/firebase";
 import { wrapFirestoreError } from "../core/errors";
@@ -83,6 +82,7 @@ export async function closeMonthManual(
 
   if (fbApp) {
     try {
+      const { getFunctions, httpsCallable } = await import("firebase/functions");
       const functions = getFunctions(fbApp);
       const callable = httpsCallable(functions, "manualMonthClose");
       const result = await callable({ groupId, period });

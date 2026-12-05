@@ -2,7 +2,9 @@ import { initializeApp, type FirebaseApp } from "firebase/app";
 import { getAuth, type Auth } from "firebase/auth";
 import {
   getFirestore,
-  enableIndexedDbPersistence,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
   type Firestore,
 } from "firebase/firestore";
 
@@ -29,17 +31,20 @@ export const fbApp: FirebaseApp | null = hasFirebaseConfig
   ? initializeApp(firebaseConfig)
   : null;
 export const auth: Auth | null = fbApp ? getAuth(fbApp) : null;
-export const db: Firestore | null = fbApp ? getFirestore(fbApp) : null;
-export const firebaseConfigured = hasFirebaseConfig;
 
-if (fbApp && db && typeof window !== "undefined") {
-  enableIndexedDbPersistence(db).catch((error: { code?: string }) => {
-    if (error?.code === "failed-precondition") {
-      console.warn("[splitroom] Firestore persistence: multiple tabs open");
-      return;
-    }
-    if (error?.code === "unimplemented") {
-      console.warn("[splitroom] Firestore persistence not supported");
-    }
-  });
+function createFirestore(app: FirebaseApp): Firestore {
+  if (typeof window === "undefined" || typeof indexedDB === "undefined") {
+    return getFirestore(app);
+  }
+  try {
+    return initializeFirestore(app, {
+      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+    });
+  } catch (error) {
+    console.warn("[splitroom] Firestore persistence not supported", error);
+    return getFirestore(app);
+  }
 }
+
+export const db: Firestore | null = fbApp ? createFirestore(fbApp) : null;
+export const firebaseConfigured = hasFirebaseConfig;
