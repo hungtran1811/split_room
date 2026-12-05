@@ -16,7 +16,8 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
-          if (id.includes("node_modules/firebase")) return "firebase";
+          if (/node_modules\/@?firebase\/functions\//.test(id)) return "firebase-functions";
+          if (/node_modules\/@?firebase\//.test(id)) return "firebase";
           if (id.includes("node_modules/react")) return "react";
         },
       },
