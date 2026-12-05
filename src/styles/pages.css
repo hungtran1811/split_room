@@ -566,7 +566,7 @@
 
 .expense-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) max-content;
   gap: var(--space-3);
   align-items: start;
   padding: var(--space-3) var(--space-4);
@@ -627,7 +627,6 @@
   align-items: flex-end;
   gap: 6px;
   flex-shrink: 0;
-  max-width: 46%;
 }
 
 .expense-row__amount {
@@ -1069,11 +1068,21 @@
   font-size: var(--text-base);
 }
 
+.admin-member-card__info {
+  min-width: 0;
+}
+
 .admin-member-card__meta {
   font-size: var(--text-xs);
   color: var(--ink-muted);
   margin-top: 4px;
   word-break: break-word;
+}
+
+.admin-member-card__email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .admin-member-card__actions {
@@ -1090,6 +1099,8 @@
   padding: 2px 8px;
   font-size: 11px;
   font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .role-badge--owner {

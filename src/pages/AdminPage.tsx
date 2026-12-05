@@ -319,11 +319,12 @@ export function AdminPage() {
                         label={memberLabel(member)}
                         size={40}
                       />
-                      <div>
+                      <div className="admin-member-card__info">
                         <div className="admin-member-card__name">{memberLabel(member)}</div>
                         <div className="admin-member-card__meta">
-                          {String(member.email || "-")}
-                          <br />
+                          <div className="admin-member-card__email" title={String(member.email || "")}>
+                            {String(member.email || "-")}
+                          </div>
                           memberId: {String(member.memberId || "-")}
                         </div>
                       </div>
