@@ -1080,9 +1080,7 @@
 }
 
 .admin-member-card__email {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .admin-member-card__actions {
