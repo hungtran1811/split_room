@@ -319,11 +319,20 @@ export function AdminPage() {
                         label={memberLabel(member)}
                         size={40}
                       />
-                      <div>
+                      <div className="admin-member-card__info">
                         <div className="admin-member-card__name">{memberLabel(member)}</div>
                         <div className="admin-member-card__meta">
-                          {String(member.email || "-")}
-                          <br />
+                          <div className="admin-member-card__email">
+                            {String(member.email || "-")
+                              .split("@")
+                              .map((part, index) => (
+                                <span key={index}>
+                                  {index > 0 ? "@" : null}
+                                  {index > 0 ? <wbr /> : null}
+                                  {part}
+                                </span>
+                              ))}
+                          </div>
                           memberId: {String(member.memberId || "-")}
                         </div>
                       </div>
