@@ -190,7 +190,7 @@ describe("firestore rules", () => {
     );
   });
 
-  it("allows a creator to bootstrap a group and owner membership in one atomic batch", async () => {
+  it("blocks anyone from bootstrapping a new group, even atomically with owner membership", async () => {
     const creatorUid = "creator-uid";
     const creatorDb = authenticatedDb(creatorUid);
     const batch = creatorDb.batch();
@@ -204,8 +204,12 @@ describe("firestore rules", () => {
       memberPayload(creatorUid, "owner", "creator"),
     );
 
-    await assertSucceeds(batch.commit());
-    await assertSucceeds(creatorDb.doc("groups/NEW").get());
+    await assertFails(batch.commit());
+    await assertFails(
+      creatorDb.doc(`groups/NEW/members/${creatorUid}`).set(
+        memberPayload(creatorUid, "owner", "creator"),
+      ),
+    );
   });
 
   it("blocks group creation without an atomic owner membership", async () => {
@@ -512,6 +516,33 @@ describe("firestore rules", () => {
 
     await assertSucceeds(ownerDb.doc(`groups/${GROUP_ID}/expenses/exp-owner-del`).delete());
     await assertSucceeds(ownerSeededRef.set({ note: "Owner sua" }, { merge: true }));
+  });
+
+  it("validates expense and payment data on update", async () => {
+    await seedNestedDocs();
+    const adminDb = authenticatedDb(ADMIN_UID);
+    const expenseRef = adminDb.doc(`groups/${GROUP_ID}/expenses/exp-seeded`);
+
+    await assertSucceeds(expenseRef.set({ amount: 90000 }, { merge: true }));
+    await assertFails(expenseRef.set({ amount: -1000 }, { merge: true }));
+    await assertFails(expenseRef.set({ amount: 1000.5 }, { merge: true }));
+    await assertFails(expenseRef.set({ amount: "1000" }, { merge: true }));
+    await assertFails(expenseRef.set({ date: "15/03/2026" }, { merge: true }));
+    await assertFails(expenseRef.set({ createdBy: ADMIN_UID }, { merge: true }));
+    await assertFails(
+      expenseRef.update({ payerId: firebase.firestore.FieldValue.delete() }),
+    );
+
+    const paymentRef = adminDb.doc(`groups/${GROUP_ID}/payments/pay-validate`);
+    await assertSucceeds(paymentRef.set(paymentPayload(ADMIN_UID)));
+    await assertSucceeds(paymentRef.set({ amount: 50000 }, { merge: true }));
+    await assertFails(paymentRef.set({ amount: 0 }, { merge: true }));
+    await assertFails(paymentRef.set({ amount: 1.5 }, { merge: true }));
+    await assertFails(paymentRef.set({ toId: "member" }, { merge: true }));
+    await assertFails(
+      paymentRef.update({ fromId: firebase.firestore.FieldValue.delete() }),
+    );
+    await assertSucceeds(paymentRef.delete());
   });
 
   it("blocks invalid expense creates and locked-period writes", async () => {
