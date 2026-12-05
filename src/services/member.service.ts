@@ -5,12 +5,20 @@ import {
   onSnapshot,
   serverTimestamp,
   collection,
+  deleteField,
   type Firestore,
   type Unsubscribe,
 } from "firebase/firestore";
 import type { User } from "firebase/auth";
 import { db } from "../config/firebase";
 import { petAvatarById } from "../config/avatars";
+import {
+  isValidAccountNo,
+  isValidBankBin,
+  normalizeAccountName,
+  normalizeAccountNo,
+  type BankAccount,
+} from "../domain/payments/vietqr";
 
 function requireDb(): Firestore {
   if (!db) {
@@ -67,6 +75,48 @@ export async function updateOwnAvatar(
     ref,
     {
       photoURL: pet.src,
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true },
+  );
+}
+
+export async function updateOwnBankAccount(
+  groupId: string,
+  uid: string,
+  account: BankAccount | null,
+): Promise<void> {
+  const firestore = requireDb();
+  const ref = doc(firestore, "groups", groupId, "members", uid);
+
+  if (!account) {
+    await setDoc(
+      ref,
+      {
+        bankBin: deleteField(),
+        bankAccountNo: deleteField(),
+        bankAccountName: deleteField(),
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true },
+    );
+    return;
+  }
+
+  const bankAccountNo = normalizeAccountNo(account.bankAccountNo);
+  if (!isValidBankBin(account.bankBin)) {
+    throw new Error("Vui lòng chọn ngân hàng.");
+  }
+  if (!isValidAccountNo(bankAccountNo)) {
+    throw new Error("Số tài khoản phải gồm 4–19 chữ số hoặc chữ cái.");
+  }
+
+  await setDoc(
+    ref,
+    {
+      bankBin: account.bankBin,
+      bankAccountNo,
+      bankAccountName: normalizeAccountName(account.bankAccountName),
       updatedAt: serverTimestamp(),
     },
     { merge: true },
