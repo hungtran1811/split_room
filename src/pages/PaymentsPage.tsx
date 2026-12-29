@@ -28,6 +28,7 @@ import {
 } from "../domain/settlement/compute";
 import type { PaymentDoc } from "../types/models";
 import { addPayment, removePayment, updatePayment } from "../services/payment.service";
+import { VietQrSheet, type VietQrTarget } from "../features/payments/VietQrSheet";
 
 function formatPeriodShort(period: string): string {
   const [year, month] = String(period || "").split("-");
@@ -107,6 +108,7 @@ export function PaymentsPage() {
   const [editPayment, setEditPayment] = useState<EditPaymentState>({ open: false, paymentId: "", date: "", note: "" });
   const [editError, setEditError] = useState("");
   const [editSaving, setEditSaving] = useState(false);
+  const [qrTarget, setQrTarget] = useState<VietQrTarget | null>(null);
 
   const myMemberId =
     session.memberProfile?.memberId ||
@@ -311,6 +313,19 @@ export function PaymentsPage() {
                         <div className="list-row__subtitle">{formatPeriodShort(item.period)}</div>
                       </div>
                       <div className="list-row__amount money-due">{formatVND(item.amount)}</div>
+                      <div className="list-row__actions">
+                        <RowAction
+                          label="Mã QR"
+                          onClick={() =>
+                            setQrTarget({
+                              fromId: myMemberId,
+                              toId: item.toId,
+                              amount: item.amount,
+                              period: item.period,
+                            })
+                          }
+                        />
+                      </div>
                     </article>
                   ))}
                 </div>
@@ -374,17 +389,34 @@ export function PaymentsPage() {
                         <div className={`list-row__amount ${iPay ? "money-due" : ""}`.trim()}>
                           {formatVND(item.amount)}
                         </div>
-                        {canOperate ? (
+                        {canOperate || iPay || viewFull ? (
                           <div className="list-row__actions">
-                            <RowAction
-                              label="Đã chuyển"
-                              variant="primary"
-                              onClick={() => openPaySheet(item, true)}
-                            />
-                            <RowAction
-                              label="Một phần"
-                              onClick={() => openPaySheet(item, false)}
-                            />
+                            {iPay || viewFull ? (
+                              <RowAction
+                                label="Mã QR"
+                                onClick={() =>
+                                  setQrTarget({
+                                    fromId: item.fromId,
+                                    toId: item.toId,
+                                    amount: item.amount,
+                                    period: session.selectedPeriod,
+                                  })
+                                }
+                              />
+                            ) : null}
+                            {canOperate ? (
+                              <>
+                                <RowAction
+                                  label="Đã chuyển"
+                                  variant="primary"
+                                  onClick={() => openPaySheet(item, true)}
+                                />
+                                <RowAction
+                                  label="Một phần"
+                                  onClick={() => openPaySheet(item, false)}
+                                />
+                              </>
+                            ) : null}
                           </div>
                         ) : null}
                       </article>
@@ -509,6 +541,8 @@ export function PaymentsPage() {
           </>
         )}
       </div>
+
+      <VietQrSheet target={qrTarget} labelOf={labelOf} onClose={() => setQrTarget(null)} />
 
       <BottomSheet open={paySheet.open} onClose={() => setPaySheet(emptyPaySheet())} title={paySheet.title}>
         <div className="form-grid">

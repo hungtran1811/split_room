@@ -9,6 +9,7 @@ import { NotificationBell } from "../features/notifications/NotificationBell";
 import { AvatarPicker } from "../shared/ui/AvatarPicker";
 import { BottomSheet } from "../shared/ui/BottomSheet";
 import { NicknameSheet } from "../shared/ui/NicknameSheet";
+import { BankAccountSheet } from "../shared/ui/BankAccountSheet";
 import { BrandLogo } from "../shared/ui/BrandLogo";
 import { MemberAvatar } from "../shared/ui/MemberAvatar";
 import { useToast } from "../shared/ui/Toast";
@@ -76,6 +77,7 @@ export function AppShell() {
   const [profileOpen, setProfileOpen] = useState(false);
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [nicknameOpen, setNicknameOpen] = useState(false);
+  const [bankOpen, setBankOpen] = useState(false);
   const [avatarSaving, setAvatarSaving] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
 
@@ -206,6 +208,16 @@ export function AppShell() {
                 >
                   Đặt biệt danh
                 </button>
+                <button
+                  type="button"
+                  className="profile-menu__item"
+                  onClick={() => {
+                    setProfileOpen(false);
+                    setBankOpen(true);
+                  }}
+                >
+                  Tài khoản nhận tiền
+                </button>
                 {owner ? (
                   <button
                     type="button"
@@ -264,6 +276,7 @@ export function AppShell() {
       </nav>
 
       <NicknameSheet open={nicknameOpen} onClose={() => setNicknameOpen(false)} />
+      <BankAccountSheet open={bankOpen} onClose={() => setBankOpen(false)} />
 
       <BottomSheet
         open={avatarOpen}
