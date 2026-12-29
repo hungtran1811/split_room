@@ -8,9 +8,7 @@ import { PageHeader } from "../shared/ui/PageHeader";
 import { PageLoadingSkeleton, SkeletonList } from "../shared/ui/Skeleton";
 import { useSession } from "../app/SessionContext";
 import { useLiveMonth } from "../hooks/useLiveMonth";
-import { ROSTER_IDS } from "../config/roster";
 import { useMemberLabel } from "../hooks/useMemberLabel";
-import { resolveMemberIdFromEmail } from "../config/members.map";
 import { shiftPeriod } from "../core/period";
 import {
   buildDailySpend,
@@ -43,10 +41,7 @@ export function ReportsPage() {
   const [allLoading, setAllLoading] = useState(true);
   const [allError, setAllError] = useState("");
 
-  const myMemberId =
-    session.memberProfile?.memberId ||
-    resolveMemberIdFromEmail(session.user?.email) ||
-    ROSTER_IDS[0];
+  const myMemberId = session.memberProfile?.memberId || "";
 
   const monthExpenses = live.expenses as ExpenseDoc[];
   const monthReady = live.expensesReady;

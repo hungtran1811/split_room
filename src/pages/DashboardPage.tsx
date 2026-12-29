@@ -15,8 +15,7 @@ import {
   filterMyPreviousDebts,
   usePreviousDebts,
 } from "../hooks/usePreviousDebts";
-import { ROSTER, ROSTER_IDS } from "../config/roster";
-import { resolveMemberIdFromEmail } from "../config/members.map";
+import { ROSTER } from "../config/roster";
 import { canAddExpense, canOperateMonth, canViewFullSettlement } from "../core/roles";
 import { collectRecentNotes } from "../features/expenses/quickEntry";
 import { ExpenseFormSheet } from "../features/expenses/ExpenseFormSheet";
@@ -46,10 +45,7 @@ export function DashboardPage() {
   const [expenseSheetOpen, setExpenseSheetOpen] = useState(false);
   const [nicknameOpen, setNicknameOpen] = useState(false);
 
-  const myMemberId =
-    session.memberProfile?.memberId ||
-    resolveMemberIdFromEmail(session.user?.email) ||
-    ROSTER_IDS[0];
+  const myMemberId = session.memberProfile?.memberId || "";
 
   const live = useLiveMonth("dashboard", session.groupId, session.selectedPeriod);
   const previous = usePreviousDebts(session.groupId, session.selectedPeriod);

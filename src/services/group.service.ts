@@ -3,14 +3,11 @@ import {
   doc,
   getDoc,
   getDocs,
-  serverTimestamp,
-  writeBatch,
   type Firestore,
 } from "firebase/firestore";
 import type { User } from "firebase/auth";
 import { db } from "../config/firebase";
-import { GROUP_ID, ALLOWED_EMAILS } from "../config/constants";
-import { resolveMemberIdFromEmail } from "../config/members.map";
+import { GROUP_ID } from "../config/constants";
 
 function requireDb(): Firestore {
   if (!db) {
@@ -19,45 +16,30 @@ function requireDb(): Firestore {
   return db;
 }
 
-export async function ensureDefaultGroup(user: User): Promise<string> {
+/**
+ * Resolve the fixed P102 group from existing Firestore membership.
+ * Login never bootstraps a group or elevates a user.
+ */
+export async function getDefaultGroup(user: User): Promise<string> {
   const firestore = requireDb();
-  const email = (user.email || "").toLowerCase();
-
-  // Client-side allowlist remains a UX guard. Firestore rules are the real access control.
-  if (!ALLOWED_EMAILS.includes(email)) {
-    throw new Error("This account is not allowed to join P102.");
+  const groupId = GROUP_ID;
+  let groupSnap;
+  try {
+    groupSnap = await getDoc(doc(firestore, "groups", groupId));
+  } catch (error) {
+    if ((error as { code?: string })?.code === "permission-denied") {
+      throw new Error("Tài khoản chưa được thêm vào nhóm P102. Liên hệ admin chính để được cấp quyền.");
+    }
+    throw error;
   }
 
-  const groupId = GROUP_ID;
-  const groupRef = doc(firestore, "groups", groupId);
-  const groupSnap = await getDoc(groupRef);
-
   if (!groupSnap.exists()) {
-    const memberId = resolveMemberIdFromEmail(email);
-    if (!memberId) {
-      throw new Error("Email chưa được gán thành viên trong nhóm.");
-    }
+    throw new Error("Không tìm thấy nhóm P102. Hãy kiểm tra cấu hình Firebase.");
+  }
 
-    const memberRef = doc(firestore, "groups", groupId, "members", user.uid);
-    const batch = writeBatch(firestore);
-    const now = serverTimestamp();
-
-    batch.set(groupRef, {
-      name: "P102",
-      createdAt: now,
-    });
-    batch.set(memberRef, {
-      uid: user.uid,
-      email: user.email || "",
-      displayName: user.displayName || "",
-      photoURL: "",
-      memberId,
-      role: "owner",
-      createdAt: now,
-      updatedAt: now,
-    });
-
-    await batch.commit();
+  const memberSnap = await getDoc(doc(firestore, "groups", groupId, "members", user.uid));
+  if (!memberSnap.exists()) {
+    throw new Error("Tài khoản chưa được thêm vào nhóm P102. Liên hệ admin chính để được cấp quyền.");
   }
 
   return groupId;

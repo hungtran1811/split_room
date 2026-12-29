@@ -6,7 +6,6 @@ import { useToast } from "../../shared/ui/Toast";
 import { useSession } from "../../app/SessionContext";
 import { ROSTER, ROSTER_IDS } from "../../config/roster";
 import { useMemberLabel } from "../../hooks/useMemberLabel";
-import { resolveMemberIdFromEmail } from "../../config/members.map";
 import { defaultExpenseDateForPeriod, getMonthRange, lastDayOfPeriod } from "../../core/period";
 import { parseVndInput } from "../../core/money";
 import { buildWholeEqualShares, toWholeVnd } from "../../domain/money/whole-vnd";
@@ -96,10 +95,7 @@ export function ExpenseFormSheet({
   const { showToast } = useToast();
   const labelOf = useMemberLabel();
   const amountInputRef = useRef<HTMLInputElement>(null);
-  const myMemberId =
-    session.memberProfile?.memberId ||
-    resolveMemberIdFromEmail(session.user?.email) ||
-    ROSTER_IDS[0];
+  const myMemberId = session.memberProfile?.memberId || "";
 
   const [form, setForm] = useState<FormState>(() =>
     buildEmptyForm(session.selectedPeriod, myMemberId),

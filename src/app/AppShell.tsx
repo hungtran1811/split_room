@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { shiftPeriod } from "../core/period";
 import { isOwnerProfile } from "../core/roles";
-import { resolveMemberIdFromEmail } from "../config/members.map";
 import { logout } from "../services/auth.service";
 import { updateOwnAvatar } from "../services/member.service";
 import { NotificationBell } from "../features/notifications/NotificationBell";
@@ -101,10 +100,7 @@ export function AppShell() {
 
   const label = currentUserLabel(session);
   const owner = isOwnerProfile(session.memberProfile);
-  const myMemberId =
-    session.memberProfile?.memberId ||
-    resolveMemberIdFromEmail(session.user?.email) ||
-    "";
+  const myMemberId = session.memberProfile?.memberId || "";
   const myPhotoURL = String(session.memberProfile?.photoURL || "");
 
   async function handleLogout() {

@@ -14,9 +14,8 @@ import {
   filterMyPreviousDebts,
   usePreviousDebts,
 } from "../hooks/usePreviousDebts";
-import { ROSTER, ROSTER_IDS } from "../config/roster";
+import { ROSTER } from "../config/roster";
 import { useMemberLabel } from "../hooks/useMemberLabel";
-import { resolveMemberIdFromEmail } from "../config/members.map";
 import { canRecordPayment, canViewFullSettlement } from "../core/roles";
 import { getMonthRange, lastDayOfPeriod } from "../core/period";
 import { parseVndInput } from "../core/money";
@@ -110,10 +109,7 @@ export function PaymentsPage() {
   const [editSaving, setEditSaving] = useState(false);
   const [qrTarget, setQrTarget] = useState<VietQrTarget | null>(null);
 
-  const myMemberId =
-    session.memberProfile?.memberId ||
-    resolveMemberIdFromEmail(session.user?.email) ||
-    ROSTER_IDS[0];
+  const myMemberId = session.memberProfile?.memberId || "";
 
   const canOperate = canRecordPayment(session.memberProfile) && !session.lockedSoft;
   const viewFull = canViewFullSettlement(session.memberProfile);

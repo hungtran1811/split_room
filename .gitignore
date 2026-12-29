@@ -9,6 +9,7 @@ dist-ssr/
 .env
 .env.*
 !.env.example
+.cursor/
 service-account*.json
 *credentials*.json
 *.pem

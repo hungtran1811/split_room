@@ -7,7 +7,6 @@ import {
   type Firestore,
 } from "firebase/firestore";
 import { db } from "../config/firebase";
-import { EMAIL_TO_MEMBER_ID } from "../config/members.map";
 import { ROSTER_IDS } from "../config/roster";
 import { isOwnerProfile, normalizeMemberRole } from "../core/roles";
 import { wrapFirestoreError } from "../core/errors";
@@ -19,10 +18,6 @@ function requireDb(): Firestore {
     throw new Error("Firestore chưa được cấu hình.");
   }
   return db;
-}
-
-function normalizeEmail(email: unknown): string {
-  return String(email || "").trim().toLowerCase();
 }
 
 function permissionError(message: string): Error & { code: string } {
@@ -40,8 +35,6 @@ type AdminMember = Record<string, unknown> & {
 export function normalizeMemberForAdmin(member: Record<string, unknown>): AdminMember {
   const role = normalizeMemberRole(member);
   const diagnostics: Array<{ code: string; label: string }> = [];
-  const email = normalizeEmail(member.email);
-  const expectedMemberId = EMAIL_TO_MEMBER_ID[email] || "";
   const memberId = String(member.memberId || "").trim();
   const rawRole = String(member.role || "").trim();
 
@@ -51,13 +44,6 @@ export function normalizeMemberForAdmin(member: Record<string, unknown>): AdminM
 
   if (!rawRole || !["owner", "admin", "member"].includes(rawRole)) {
     diagnostics.push({ code: "legacy-role", label: "Role legacy" });
-  }
-
-  if (email && expectedMemberId !== memberId) {
-    diagnostics.push({
-      code: "email-map-mismatch",
-      label: "Email không khớp map",
-    });
   }
 
   if (memberId && !(ROSTER_IDS as readonly string[]).includes(memberId)) {
@@ -98,9 +84,6 @@ function collectDiagnostics(members: AdminMember[]) {
     ),
     legacyRoles: members.filter((member) =>
       member.diagnostics.some((item) => item.code === "legacy-role"),
-    ),
-    emailMapMismatch: members.filter((member) =>
-      member.diagnostics.some((item) => item.code === "email-map-mismatch"),
     ),
     unknownRosterMembers: members.filter((member) =>
       member.diagnostics.some((item) => item.code === "unknown-roster-member"),

@@ -10,16 +10,18 @@ Kiến trúc ngắn: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
 ## Tính năng
 
-- Đăng nhập Google (allowlist UX + membership Firestore)
+- Đăng nhập Google (membership Firestore là nguồn quyền)
 - Dashboard: số dư cá nhân, tóm tắt nợ/thuê, CTA thao tác
 - Chi tiêu: CRUD, quick entry, lọc theo ngày/tháng
 - Cấn trừ: gợi ý thanh toán, lịch sử, ma trận nợ
+- Báo cáo: tổng hợp chi tiêu, tiền nhà và biểu đồ theo tháng
 - Tiền nhà: nhập khoản, chia phần, theo dõi đã thu
 - Chốt tháng + chuông thông báo in-app (email qua Functions khi đã deploy)
 - Quản trị (owner): thành viên, promote/demote admin phụ
 - Lịch tuần: lịch Cả nhóm, Cá nhân và chia sẻ riêng; xem [quyền truy cập và hướng dẫn triển khai](docs/calendar-privacy.md)
+- VietQR: lưu tài khoản nhận tiền và tạo QR cho các khoản thanh toán cần xử lý
 
-**Không còn:** màn Báo cáo, xuất CSV, sparkline/biểu đồ.
+**Giữ lại:** màn Báo cáo hiện tại. Xuất CSV chưa được hỗ trợ.
 
 ## Yêu cầu
 
@@ -48,8 +50,10 @@ Mở `http://localhost:5173` (HashRouter: `#/dashboard`, …).
 | `npm run preview` | Xem bản build local |
 | `npm test` | Unit tests (Vitest) |
 | `npm run test:rules` | Firestore rules (emulator) |
+| `npm run test:functions` | Cloud Functions unit tests |
 | `npm run backfill:rents -- P102` | Backfill collection `rents` |
 | `npm run verify:data -- P102` | Kiểm tra dữ liệu rent |
+| `npm run verify:membership -- P102` | Kiểm tra membership P102 ở chế độ chỉ đọc |
 
 ## Deploy (Netlify)
 
