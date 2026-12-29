@@ -1670,6 +1670,11 @@
   background: var(--surface-2);
 }
 
+.vietqr__error {
+  margin: 0;
+  text-align: center;
+}
+
 .vietqr__hint {
   text-align: center;
   margin: 0;
@@ -1721,4 +1726,17 @@
   text-decoration: underline dotted;
   cursor: pointer;
   text-align: right;
+}
+
+@media (max-width: 480px) {
+  .vietqr__row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .vietqr__row dd,
+  .vietqr__copy {
+    text-align: left;
+  }
 }

@@ -29,6 +29,7 @@ export function VietQrSheet({ target, labelOf, onClose }: VietQrSheetProps) {
   const session = useSession();
   const { showToast } = useToast();
   const [qrSrc, setQrSrc] = useState("");
+  const [qrError, setQrError] = useState("");
 
   const receiver = useMemo(
     () => session.members.find((member) => member.memberId === target?.toId) || null,
@@ -53,6 +54,7 @@ export function VietQrSheet({ target, labelOf, onClose }: VietQrSheetProps) {
   useEffect(() => {
     let cancelled = false;
     setQrSrc("");
+    setQrError("");
     if (!payload) return;
     import("qrcode")
       .then((QRCode) =>
@@ -62,7 +64,10 @@ export function VietQrSheet({ target, labelOf, onClose }: VietQrSheetProps) {
         if (!cancelled) setQrSrc(src);
       })
       .catch(() => {
-        if (!cancelled) setQrSrc("");
+        if (!cancelled) {
+          setQrSrc("");
+          setQrError("Không tạo được mã QR. Bạn vẫn có thể sao chép thông tin chuyển khoản bên dưới.");
+        }
       });
     return () => {
       cancelled = true;
@@ -71,6 +76,7 @@ export function VietQrSheet({ target, labelOf, onClose }: VietQrSheetProps) {
 
   async function copy(value: string, label: string) {
     try {
+      if (!navigator.clipboard?.writeText) throw new Error("clipboard-unavailable");
       await navigator.clipboard.writeText(value);
       showToast({ title: "Đã sao chép", message: label, variant: "success" });
     } catch {
@@ -96,9 +102,10 @@ export function VietQrSheet({ target, labelOf, onClose }: VietQrSheetProps) {
             {qrSrc ? (
               <img src={qrSrc} alt={`Mã VietQR chuyển ${formatVND(amount)} cho ${toLabel}`} />
             ) : (
-              <div className="vietqr__placeholder" aria-hidden="true" />
+              <div className="vietqr__placeholder" role="status" aria-label="Đang tạo mã QR" />
             )}
           </div>
+          {qrError ? <p className="form-error vietqr__error">{qrError}</p> : null}
           <p className="form-hint vietqr__hint">
             Mở app ngân hàng và quét mã. Số tiền và nội dung đã được điền sẵn.
           </p>

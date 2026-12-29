@@ -96,6 +96,8 @@ export function BankAccountSheet({ open, onClose }: BankAccountSheetProps) {
             id="bankBin"
             className="form-select"
             value={bankBin}
+            disabled={saving}
+            aria-invalid={Boolean(error)}
             onChange={(event) => setBankBin(event.target.value)}
           >
             <option value="">Chọn ngân hàng</option>
@@ -113,9 +115,11 @@ export function BankAccountSheet({ open, onClose }: BankAccountSheetProps) {
           <input
             id="bankAccountNo"
             className="form-input"
-            inputMode="numeric"
+            inputMode="text"
             autoComplete="off"
             value={accountNo}
+            disabled={saving}
+            aria-invalid={Boolean(error)}
             onChange={(event) => setAccountNo(event.target.value)}
           />
         </div>
@@ -130,10 +134,15 @@ export function BankAccountSheet({ open, onClose }: BankAccountSheetProps) {
             maxLength={BANK_ACCOUNT_NAME_MAX_LENGTH}
             placeholder="NGUYEN VAN A"
             value={accountName}
+            disabled={saving}
             onChange={(event) => setAccountName(event.target.value)}
           />
         </div>
-        {error ? <div className="form-error">{error}</div> : null}
+        {error ? (
+          <div className="form-error" role="alert">
+            {error}
+          </div>
+        ) : null}
       </div>
     </BottomSheet>
   );
