@@ -76,11 +76,12 @@ function CalendarPageContent() {
   const [selectedCalendarKey, setSelectedCalendarKey] = useState("all");
   const [managerOpen, setManagerOpen] = useState(false);
   const [managedCalendarKey, setManagedCalendarKey] = useState<string | null>(null);
+  const [retryToken, setRetryToken] = useState(0);
 
   const myUid = session.user?.uid || "";
-  const catalog = useCalendars(session.groupId, myUid);
+  const catalog = useCalendars(session.groupId, myUid, retryToken);
   const calendars = catalog.calendars;
-  const live = useCalendarWeek(session.groupId, myUid, calendars, week.startMs, week.endMs);
+  const live = useCalendarWeek(session.groupId, myUid, calendars, week.startMs, week.endMs, retryToken);
   const ready = catalog.ready && live.ready;
   const canEdit = Boolean(myUid && session.groupId && ready);
   const error = catalog.error || live.error;
@@ -254,27 +255,39 @@ function CalendarPageContent() {
       />
 
       <p className="cal-privacy-note">Chỉ hiển thị các lịch bạn được xem. Khoảng trống không có nghĩa là thành viên đang rảnh.</p>
-      {error ? <LockBanner>{error}</LockBanner> : null}
+      {error ? (
+        <div className="cal-state cal-state--error" role="alert">
+          <LockBanner>{error}</LockBanner>
+          <Button variant="ghost" className="btn--sm" onClick={() => setRetryToken((value) => value + 1)}>
+            Thử lại
+          </Button>
+        </div>
+      ) : null}
 
       {!ready && !error ? <><p className="form-hint" role="status">Đang xác nhận quyền truy cập và tải lịch…</p><PageLoadingSkeleton stats={0} rows={4} /></> : null}
 
       {ready ? (
-        <WeekGrid
-          week={week}
-          entries={visibleEntries}
-          calendars={calendars}
-          members={members}
-          labelOf={labelOf}
-          selectedYmd={selectedYmd}
-          isDesktop={isDesktop}
-          nowMs={nowMs}
-          canCreate={canEdit}
-          showAllHours={showAllHours}
-          onToggleHours={() => setShowAllHours((open) => !open)}
-          onSelectDay={setSelectedYmd}
-          onOpenEntry={openEntry}
-          onCreateRange={openCreateRange}
-        />
+        <>
+          <div className="cal-state cal-state--empty" role="status" hidden={visibleEntries.length > 0}>
+            Chưa có sự kiện hiển thị trong phạm vi này.
+          </div>
+          <WeekGrid
+            week={week}
+            entries={visibleEntries}
+            calendars={calendars}
+            members={members}
+            labelOf={labelOf}
+            selectedYmd={selectedYmd}
+            isDesktop={isDesktop}
+            nowMs={nowMs}
+            canCreate={canEdit}
+            showAllHours={showAllHours}
+            onToggleHours={() => setShowAllHours((open) => !open)}
+            onSelectDay={setSelectedYmd}
+            onOpenEntry={openEntry}
+            onCreateRange={openCreateRange}
+          />
+        </>
       ) : null}
 
       <BottomSheet

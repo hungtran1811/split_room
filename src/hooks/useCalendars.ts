@@ -14,6 +14,7 @@ const EMPTY: CalendarsState = { calendars: [], ready: false, error: "" };
 export function useCalendars(
   groupId: string | null | undefined,
   uid: string | null | undefined,
+  retryToken = 0,
 ): CalendarsState {
   const contextKey = JSON.stringify([groupId || "", uid || ""]);
   const [state, setState] = useState<CalendarsState & { contextKey: string }>({
@@ -63,7 +64,7 @@ export function useCalendars(
       cancelled = true;
       unsubscribe?.();
     };
-  }, [groupId, uid, contextKey]);
+  }, [groupId, uid, contextKey, retryToken]);
 
   return state.contextKey === contextKey ? state : EMPTY;
 }

@@ -22,6 +22,7 @@ export function useCalendarWeek(
   calendars: CalendarInfo[],
   weekStartMs: number,
   weekEndMs: number,
+  retryToken = 0,
 ): CalendarWeekState {
   // An audience change invalidates loaded entries before effects run.
   const scopeJson = JSON.stringify(calendars.map((calendar) => ({
@@ -81,7 +82,7 @@ export function useCalendarWeek(
       cancelled = true;
       subscriptions.forEach((unsubscribe) => unsubscribe());
     };
-  }, [groupId, uid, weekStartMs, weekEndMs, scopeJson, contextKey]);
+  }, [groupId, uid, weekStartMs, weekEndMs, scopeJson, contextKey, retryToken]);
 
   return state.contextKey === contextKey ? state : EMPTY;
 }

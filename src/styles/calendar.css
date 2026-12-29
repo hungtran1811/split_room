@@ -109,6 +109,30 @@
   line-height: 1.45;
 }
 
+.cal-state {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.cal-state .lock-banner {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.cal-state--empty {
+  padding: 10px 12px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
+  color: var(--ink-muted);
+  font-size: 12px;
+}
+
+.cal-state--empty[hidden] {
+  display: none;
+}
+
 .cal-members {
   display: flex;
   flex-direction: column;
@@ -210,6 +234,15 @@
   .calendar-page > .cal-privacy-note {
     font-size: 11px;
     line-height: 1.35;
+  }
+
+  .cal-state--error {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .cal-state--error .btn {
+    align-self: flex-start;
   }
 }
 
