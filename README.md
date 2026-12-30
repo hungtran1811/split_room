@@ -54,6 +54,7 @@ Mở `http://localhost:5173` (HashRouter: `#/dashboard`, …).
 | `npm run backfill:rents -- P102` | Backfill collection `rents` |
 | `npm run verify:data -- P102` | Kiểm tra dữ liệu rent |
 | `npm run verify:membership -- P102` | Kiểm tra membership P102 ở chế độ chỉ đọc |
+| `npm run verify:calendar -- P102 [uid]` | Kiểm tra calendar và audience ở chế độ chỉ đọc |
 
 ## Deploy (Netlify)
 

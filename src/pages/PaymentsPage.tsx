@@ -20,6 +20,7 @@ import { useMemberLabel } from "../hooks/useMemberLabel";
 import { canRecordPayment, canViewFullSettlement } from "../core/roles";
 import { getMonthRange, lastDayOfPeriod } from "../core/period";
 import { parseVndInput } from "../core/money";
+import { isPaymentDateInPeriod } from "../features/payments/helpers";
 import { buildMonthlySettlementView } from "../domain/matrix/compute";
 import {
   filterPaymentsForMember,
@@ -219,8 +220,8 @@ export function PaymentsPage() {
 
   async function submitEditPayment() {
     setEditError("");
-    if (!editPayment.date) {
-      setEditError("Ngày thanh toán không được để trống.");
+    if (!isPaymentDateInPeriod(editPayment.date, session.selectedPeriod)) {
+      setEditError(`Ngày ghi nhận phải thuộc tháng ${session.selectedPeriod}.`);
       return;
     }
     setEditSaving(true);

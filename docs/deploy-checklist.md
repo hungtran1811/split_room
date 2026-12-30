@@ -21,8 +21,11 @@ The following commands still require real Firebase credentials against your targ
 - `npm run backfill:rents -- P102`
 - `npm run verify:data -- P102`
 - `npm run verify:membership -- P102`
+- `npm run verify:calendar -- P102 [uid]`
 
 `npm run verify:membership` is read-only. It reports invalid or duplicate membership fields and never creates, updates, or deletes documents. Review and backup the affected member documents before any separately approved migration. A rollback restores the backed-up documents and reruns the verification command.
+
+`npm run verify:calendar` is read-only. It checks calendar identity, owner, audience, timestamps, active membership references, and deterministic private calendar IDs. Missing private calendars are reported for review because the application provisions them lazily. The command never creates, updates, or deletes calendar documents.
 
 Use one of these authentication methods before running the data scripts:
 

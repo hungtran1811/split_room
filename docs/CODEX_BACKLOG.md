@@ -1,95 +1,86 @@
-# Codex Remediation Backlog
+# Codex Backlog
 
-This backlog converts the current technical risks into small, reviewable Codex tasks. Complete tasks in order unless a production incident requires reprioritization.
+This backlog tracks the remaining reviewable work for the current React,
+TypeScript and Firebase application. Completed remediation is recorded first so
+old launch blockers do not remain open by mistake.
 
-## SR-01 — Replace hard-coded authorization
+## Completed baseline
 
-**Priority:** Critical
+### SR-01 — Membership-based authorization
 
-### Goal
+- Firestore Rules use `groups/{groupId}/members/{uid}` for membership and role.
+- No personal email or fixed owner UID is used for authorization.
+- Emulator coverage includes anonymous, non-member, member, admin, owner and
+  privilege-escalation cases.
 
-Remove personal email and UID allowlists from Firestore Security Rules. Use group membership documents as the source of truth.
+### SR-02 — Membership verification tooling
 
-### Acceptance criteria
+- `npm run verify:membership -- P102` is read-only.
+- The command reports invalid or duplicate membership fields and does not write
+  production data.
+- Any migration remains a separately approved operation with backup and rollback
+  instructions.
 
-- No personal email address or fixed owner UID remains in `firestore.rules`.
-- Group reads require membership in `groups/{groupId}/members/{uid}`.
-- Members cannot promote their own role.
-- Owner/admin permissions remain scoped to the current group.
-- Existing rent and period validation remains intact.
-- Emulator tests cover anonymous, non-member, member, admin, owner, and privilege-escalation cases.
-- `npm test`, `npm run test:rules`, and `npm run build` pass.
-- No production deploy or migration is performed.
+### SR-03 — CI and validation gates
 
-## SR-02 — Add membership migration plan
+- Pull requests run unit tests, typecheck, functions tests, Firestore Rules tests
+  and the Vite build.
+- Node 20 and Java 21 are documented by the workflow and deployment checklist.
+
+### SR-04 — Netlify baseline headers
+
+- Netlify serves the SPA fallback and baseline frame, MIME, referrer, transport
+  and permissions headers.
+- A stricter CSP still requires an asset-compatibility review.
+
+### SR-05 — Money and debt invariants
+
+- Persisted money uses whole VND integers.
+- Expense, settlement and rent calculations live in pure domain modules.
+- Domain and rules tests cover allocation, rounding, edits, locks and invalid
+  writes.
+
+## Open backlog
+
+### SR-06 — Calendar production access verification
+
+**Priority:** Critical for the next release
+
+- `npm run verify:calendar -- P102 [uid]` now provides a read-only report for
+  membership, private-calendar shape, shared-calendar membership and
+  representative entry access.
+- Run the command with approved Firebase credentials and attach the report to
+  the calendar access PR.
+- Compare the deployed rules with the repository before proposing a data repair.
+- Keep any production repair or rules deployment behind explicit approval.
+
+### SR-07 — Calendar and report Owner UAT
 
 **Priority:** High
 
-### Goal
+- Verify calendar fallback when private-calendar provisioning is denied.
+- Verify current and previous report totals against Expenses and Rent.
+- Verify retry states and locked-period behavior on desktop and mobile.
 
-Prepare a safe, idempotent migration for existing users before new rules are deployed.
-
-### Acceptance criteria
-
-- Dry-run mode is the default.
-- Script reports intended writes without changing production data.
-- Existing member documents are not overwritten incorrectly.
-- Migration includes rollback and verification instructions.
-- Production execution requires explicit manual approval.
-
-## SR-03 — Strengthen CI and deployment gates
+### SR-08 — Payments/VietQR completion
 
 **Priority:** High
 
-### Goal
+- Verify account fields, QR payload, copy fallback and payment write permissions.
+- Add focused UI and rules cases for missing bank data, invalid amounts and
+  locked periods.
 
-Verify the existing GitHub Actions workflow is green and suitable as a required status check.
-
-### Acceptance criteria
-
-- CI runs on pull requests and pushes to `main`.
-- Unit tests, Firestore Rules tests, and Vite build all run.
-- Node and Java versions are documented.
-- No test command is skipped to make CI pass.
-- README documents how to enable branch protection and required checks.
-
-## SR-04 — Add Netlify security headers
+### SR-09 — Period snapshot reporting
 
 **Priority:** Medium
 
-### Goal
+- Add a paginated period-summary view for all-time reporting.
+- Reuse the existing monthly snapshot shape instead of issuing an unbounded
+  expense query.
 
-Add security headers without breaking Firebase, Bootstrap, fonts, or application routing.
-
-### Acceptance criteria
-
-- Add `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, and frame protection.
-- Add a tested Content Security Policy or begin with report-only mode when required.
-- Preserve the SPA fallback redirect.
-- `npm run build` passes.
-- Manual test checklist covers login, Firestore reads/writes, navigation, and external assets.
-
-## SR-05 — Audit money and debt invariants
+### SR-10 — Security header review
 
 **Priority:** Medium
 
-### Goal
-
-Protect the core expense-editing and settlement calculations from invalid totals.
-
-### Acceptance criteria
-
-- Persisted amounts remain whole VND integers.
-- Total allocated debt never exceeds the expense amount.
-- Empty participants, payer changes, rounding, zero values, and edited expenses are tested.
-- Pure calculation logic remains outside UI components.
-
-## Recommended Codex workflow
-
-For each task:
-
-1. Create `agent/<task-name>` from `main`.
-2. Inspect relevant source and tests before editing.
-3. Implement only the scoped change.
-4. Run all required validation from `AGENTS.md`.
-5. Open a draft pull request with evidence and remaining risks.
+- Review whether a CSP is compatible with Firebase Auth, Firestore and QR assets.
+- Add a tested policy or report-only policy in a separate PR.

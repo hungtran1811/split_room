@@ -15,7 +15,8 @@
     "emu": "node scripts/run-firestore-emulator.mjs start",
     "backfill:rents": "node scripts/backfill-rents.mjs",
     "verify:data": "node scripts/verify-rent-data.mjs",
-    "verify:membership": "node scripts/verify-membership.mjs"
+    "verify:membership": "node scripts/verify-membership.mjs",
+    "verify:calendar": "node scripts/verify-calendar.mjs"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^5.0.0",
