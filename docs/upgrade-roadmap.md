@@ -17,6 +17,7 @@ rules, migrate production data or change Netlify environment variables.
 
 ### 1. Calendar access and reliability
 
+- Tab Lịch đang tạm ẩn khỏi navigation và route trực tiếp chuyển về Dashboard.
 - Verify the P102 membership and calendar documents behind any production 403.
 - Keep the Group, Personal and Shared calendar model.
 - Preserve server-confirmed catalog loading, group-calendar fallback, retry

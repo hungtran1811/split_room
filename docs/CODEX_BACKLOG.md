@@ -59,6 +59,7 @@ old launch blockers do not remain open by mistake.
 **Priority:** High
 
 - Verify calendar fallback when private-calendar provisioning is denied.
+- Re-enable the Calendar tab only after the production access issue is resolved.
 - Verify current and previous report totals against Expenses and Rent.
 - Verify retry states and locked-period behavior on desktop and mobile.
 

@@ -21,6 +21,8 @@ Kiến trúc ngắn: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - Lịch tuần: lịch Cả nhóm, Cá nhân và chia sẻ riêng; xem [quyền truy cập và hướng dẫn triển khai](docs/calendar-privacy.md)
 - VietQR: lưu tài khoản nhận tiền và tạo QR cho các khoản thanh toán cần xử lý
 
+Lịch đang tạm ẩn khỏi navigation và route trực tiếp chuyển về Dashboard trong khi chờ xử lý lỗi quyền truy cập production. Code và dữ liệu lịch vẫn được giữ lại cho đợt sửa tiếp theo.
+
 **Giữ lại:** màn Báo cáo hiện tại. Báo cáo mặc định tải tháng đang chọn và tháng trước. Xuất CSV chưa được hỗ trợ.
 
 ## Yêu cầu

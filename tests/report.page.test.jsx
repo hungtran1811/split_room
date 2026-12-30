@@ -73,6 +73,8 @@ describe("ReportsPage", () => {
 
     expect(screen.getAllByText("11 khoản").length).toBeGreaterThan(0);
     expect(screen.getAllByText(/1\.100\s*đ/).length).toBeGreaterThan(0);
+    expect(screen.getByText("Ngày có chi")).toBeTruthy();
+    expect(screen.getByText("10/9")).toBeTruthy();
     expect(screen.queryByText("Top chi từ đầu đến nay")).toBeNull();
   });
 
