@@ -3,6 +3,7 @@ import { formatVND } from "../shared/lib/format";
 import { Button } from "../shared/ui/Button";
 import { LockBanner, PageHeader } from "../shared/ui/PageHeader";
 import { PageLoadingSkeleton } from "../shared/ui/Skeleton";
+import { LiveDataErrorState } from "../shared/ui/LiveDataErrorState";
 import { useToast } from "../shared/ui/Toast";
 import { useSession } from "../app/SessionContext";
 import { useLiveMonth } from "../hooks/useLiveMonth";
@@ -134,7 +135,8 @@ export function RentPage() {
   const session = useSession();
   const { showToast } = useToast();
   const labelOf = useMemberLabel();
-  const live = useLiveMonth("rent", session.groupId, session.selectedPeriod);
+  const [liveRetryToken, setLiveRetryToken] = useState(0);
+  const live = useLiveMonth("rent", session.groupId, session.selectedPeriod, liveRetryToken);
   const [nicknameOpen, setNicknameOpen] = useState(false);
   const [form, setForm] = useState<RentForm>(emptyForm);
   const [step, setStep] = useState<0 | 1 | 2>(0);
@@ -310,6 +312,18 @@ export function RentPage() {
       paid: Object.fromEntries(ROSTER_IDS.map((id) => [id, "0"])),
     }));
     showToast({ title: "Đã clear", message: "Đã reset phần đã chuyển về 0 (chưa lưu).", variant: "success" });
+  }
+
+  if (live.errors?.rent) {
+    return (
+      <div className="rent-page">
+        <LiveDataErrorState
+          title="Không tải được tiền nhà"
+          message={live.errors.rent}
+          onRetry={() => setLiveRetryToken((current) => current + 1)}
+        />
+      </div>
+    );
   }
 
   if (!live.rentReady) {

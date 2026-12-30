@@ -7,9 +7,10 @@ export type CalendarsState = {
   calendars: CalendarInfo[];
   ready: boolean;
   error: string;
+  provisioningError: string;
 };
 
-const EMPTY: CalendarsState = { calendars: [], ready: false, error: "" };
+const EMPTY: CalendarsState = { calendars: [], ready: false, error: "", provisioningError: "" };
 
 export function useCalendars(
   groupId: string | null | undefined,
@@ -28,7 +29,7 @@ export function useCalendars(
     setState({ ...EMPTY, contextKey });
     if (!groupId || !uid) return;
 
-    void ensurePrivateCalendar(groupId, uid).then(() => {
+    try {
       if (cancelled) return;
       unsubscribe = watchCalendars(
         groupId,
@@ -45,20 +46,46 @@ export function useCalendars(
             if (left.kind !== right.kind) return left.kind === "private" ? -1 : 1;
             return left.name.localeCompare(right.name, "vi") || left.id.localeCompare(right.id);
           });
-          setState({ contextKey, calendars: [common, ...ordered], ready: true, error: "" });
+          setState((current) => ({
+            contextKey,
+            calendars: [common, ...ordered],
+            ready: true,
+            error: "",
+            provisioningError: current.provisioningError,
+          }));
+          if (!calendars.some((calendar) => calendar.kind === "private")) {
+            void ensurePrivateCalendar(groupId, uid).catch((error: unknown) => {
+              if (cancelled) return;
+              setState((current) => current.contextKey === contextKey
+                ? {
+                    ...current,
+                    provisioningError: (error as Error).message || "Không tạo được lịch cá nhân.",
+                  }
+                : current);
+            });
+          }
         },
         (error) => {
-          if (!cancelled) setState({ ...EMPTY, contextKey, error: error.message });
+          if (!cancelled) setState((current) => ({
+            ...EMPTY,
+            contextKey,
+            error: error.message,
+            provisioningError: current.provisioningError,
+          }));
         },
         () => {
-          if (!cancelled) setState({ ...EMPTY, contextKey });
+          if (!cancelled) setState((current) => ({
+            ...EMPTY,
+            contextKey,
+            provisioningError: current.provisioningError,
+          }));
         },
       );
-    }).catch((error: unknown) => {
+    } catch (error: unknown) {
       if (!cancelled) {
         setState({ ...EMPTY, contextKey, error: (error as Error).message || "Không tải được danh sách lịch." });
       }
-    });
+    }
 
     return () => {
       cancelled = true;

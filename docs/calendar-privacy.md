@@ -37,7 +37,7 @@ Tính năng dùng truy vấn một trường `uid` và quyền xóa hiện có, 
 - Truy vấn danh sách lịch dùng `memberUids array-contains uid`. Mọi truy cập còn phải qua kiểm tra membership tại `groups/{groupId}/members/{uid}` trong Firestore Rules.
 - Khóa hiển thị sự kiện chứa cả định danh lịch và ID tài liệu. Không sao chép dữ liệu riêng sang collection lịch chung để lọc ở frontend.
 
-Ứng dụng chỉ hiển thị lịch sau xác nhận từ máy chủ, không dùng snapshot cache để xác lập quyền. Đổi tài khoản, mất quyền hoặc mất xác nhận kết nối sẽ xóa trạng thái lịch đang hiển thị và đóng chi tiết. Firebase persistence của ứng dụng vẫn giữ nguyên; thu hồi quyền không xóa được bản dữ liệu mà người dùng đã nhận trước đó. Bản đầu không hỗ trợ xem lịch riêng offline.
+Ứng dụng chỉ hiển thị lịch sau xác nhận từ máy chủ, không dùng snapshot cache để xác lập quyền. Đổi tài khoản, mất quyền hoặc mất xác nhận kết nối sẽ xóa trạng thái lịch đang hiển thị và đóng chi tiết. Việc tạo lịch Cá nhân chạy nền sau khi danh sách lịch được xác nhận, nên lỗi tạo lịch riêng không che mất lịch Cả nhóm. Firebase persistence của ứng dụng vẫn giữ nguyên; thu hồi quyền không xóa được bản dữ liệu mà người dùng đã nhận trước đó. Bản đầu không hỗ trợ xem lịch riêng offline.
 
 Ô trống có nghĩa là **Không có lịch hiển thị**, không khẳng định người khác rảnh. Số lượng sự kiện và nhãn trạng thái chỉ tính trên dữ liệu được phép xem.
 

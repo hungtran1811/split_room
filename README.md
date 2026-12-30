@@ -21,7 +21,7 @@ Kiến trúc ngắn: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - Lịch tuần: lịch Cả nhóm, Cá nhân và chia sẻ riêng; xem [quyền truy cập và hướng dẫn triển khai](docs/calendar-privacy.md)
 - VietQR: lưu tài khoản nhận tiền và tạo QR cho các khoản thanh toán cần xử lý
 
-**Giữ lại:** màn Báo cáo hiện tại. Xuất CSV chưa được hỗ trợ.
+**Giữ lại:** màn Báo cáo hiện tại. Báo cáo mặc định tải tháng đang chọn và tháng trước. Xuất CSV chưa được hỗ trợ.
 
 ## Yêu cầu
 

@@ -26,19 +26,7 @@ function requireDb(): Firestore {
 
 type ExpenseRow = Record<string, unknown> & { id: string };
 
-type AllExpensesCache = {
-  groupId: string;
-  fetchedAt: number;
-  items: ExpenseRow[];
-};
-
-const ALL_EXPENSES_TTL_MS = 5 * 60 * 1000;
-let allExpensesCache: AllExpensesCache | null = null;
-
-function invalidateExpenseReadCaches(groupId?: string): void {
-  if (!groupId || allExpensesCache?.groupId === groupId) {
-    allExpensesCache = null;
-  }
+function invalidateExpenseReadCaches(): void {
   clearHistoricalCache();
 }
 
@@ -53,7 +41,7 @@ export async function addExpense(
     createdAt: serverTimestamp(),
   };
   const res = await addDoc(colRef, data);
-  invalidateExpenseReadCaches(groupId);
+  invalidateExpenseReadCaches();
   return res.id;
 }
 
@@ -61,7 +49,7 @@ export async function removeExpense(groupId: string, expenseId: string): Promise
   const firestore = requireDb();
   const ref = doc(firestore, "groups", groupId, "expenses", expenseId);
   await deleteDoc(ref);
-  invalidateExpenseReadCaches(groupId);
+  invalidateExpenseReadCaches();
 }
 
 export async function fetchExpensesBefore(
@@ -80,40 +68,22 @@ export async function fetchExpensesBefore(
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
 
-export async function fetchAllExpenses(
-  groupId: string,
-  options: { force?: boolean } = {},
-): Promise<ExpenseRow[]> {
-  const now = Date.now();
-  if (
-    !options.force &&
-    allExpensesCache &&
-    allExpensesCache.groupId === groupId &&
-    now - allExpensesCache.fetchedAt < ALL_EXPENSES_TTL_MS
-  ) {
-    return allExpensesCache.items;
-  }
-
-  const firestore = requireDb();
-  const colRef = collection(firestore, "groups", groupId, "expenses");
-  const q = query(colRef, orderBy("date", "desc"));
-  const snap = await getDocs(q);
-  const items = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-  allExpensesCache = { groupId, fetchedAt: now, items };
-  return items;
-}
-
 export async function fetchExpensesByPeriod(
   groupId: string,
   period: string,
 ): Promise<ExpenseRow[]> {
-  // Tái dùng cache all-time khi có để tránh query tháng trước riêng.
-  const all = await fetchAllExpenses(groupId);
   const { start, end } = getMonthRange(period);
-  return all.filter((item) => {
-    const date = String(item.date || "");
-    return date >= start && date < end;
-  });
+  const firestore = requireDb();
+  const colRef = collection(firestore, "groups", groupId, "expenses");
+  const q = query(
+    colRef,
+    where("date", ">=", start),
+    where("date", "<", end),
+    orderBy("date", "desc"),
+    orderBy("createdAt", "desc"),
+  );
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
 
 export function watchExpensesByRange(
@@ -121,6 +91,7 @@ export function watchExpensesByRange(
   startDate: string,
   endDate: string,
   onChange: (items: Array<Record<string, unknown> & { id: string }>) => void,
+  onError?: (error: Error) => void,
 ): Unsubscribe {
   const firestore = requireDb();
   const colRef = collection(firestore, "groups", groupId, "expenses");
@@ -133,10 +104,14 @@ export function watchExpensesByRange(
     orderBy("createdAt", "desc"),
   );
 
-  return onSnapshot(q, (snap) => {
-    const items = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    onChange(items);
-  });
+  return onSnapshot(
+    q,
+    (snap) => {
+      const items = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      onChange(items);
+    },
+    (error) => onError?.(error instanceof Error ? error : new Error("Không tải được chi tiêu.")),
+  );
 }
 
 export async function updateExpense(
@@ -150,5 +125,5 @@ export async function updateExpense(
     ...patch,
     updatedAt: serverTimestamp(),
   });
-  invalidateExpenseReadCaches(groupId);
+  invalidateExpenseReadCaches();
 }

@@ -133,6 +133,10 @@
   display: none;
 }
 
+.cal-state--warning .lock-banner {
+  margin: 0;
+}
+
 .cal-members {
   display: flex;
   flex-direction: column;
@@ -242,6 +246,15 @@
   }
 
   .cal-state--error .btn {
+    align-self: flex-start;
+  }
+
+  .cal-state--warning {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .cal-state--warning .btn {
     align-self: flex-start;
   }
 }

@@ -21,7 +21,7 @@ Nguồn sự thật sau rebuild greenfield Vite + React 19 + TypeScript. Firebas
 | `#/calendar` | Lịch nhóm, lịch cá nhân và lịch chia sẻ riêng |
 | `#/admin` | Danh sách thành viên, promote/demote admin phụ (owner) |
 
-`#/reports` là màn hình báo cáo nội bộ. CSV export chưa được hỗ trợ.
+`#/reports` là màn hình báo cáo nội bộ. Luồng mặc định tải tháng đang chọn và tháng trước. CSV export chưa được hỗ trợ.
 
 Shell: header + period chip + chuông thông báo + navigation. Admin nằm trong menu profile.
 

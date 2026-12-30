@@ -86,7 +86,9 @@ function CalendarPageContent() {
   const canEdit = Boolean(myUid && session.groupId && ready);
   const error = catalog.error || live.error;
   const selectedCalendar = calendars.find((calendar) => calendarKey(calendar) === selectedCalendarKey);
-  const defaultCalendar = selectedCalendar || calendars.find((calendar) => calendar.kind === "private");
+  const defaultCalendar = selectedCalendar
+    || calendars.find((calendar) => calendar.kind === "private")
+    || calendars.find((calendar) => calendar.kind === "group");
   const managedCalendar = calendars.find((calendar) => calendarKey(calendar) === managedCalendarKey);
   const calendarPermissionsKey = calendars.map((calendar) => `${calendarKey(calendar)}:${calendar.memberUids.slice().sort().join(",")}`).sort().join("|");
   const copyCalendars = useMemo(
@@ -258,6 +260,17 @@ function CalendarPageContent() {
       {error ? (
         <div className="cal-state cal-state--error" role="alert">
           <LockBanner>{error}</LockBanner>
+          <Button variant="ghost" className="btn--sm" onClick={() => setRetryToken((value) => value + 1)}>
+            Thử lại
+          </Button>
+        </div>
+      ) : null}
+
+      {catalog.provisioningError && !error ? (
+        <div className="cal-state cal-state--warning" role="status">
+          <LockBanner variant="info">
+            Lịch cá nhân chưa sẵn sàng. Bạn vẫn có thể dùng lịch nhóm.
+          </LockBanner>
           <Button variant="ghost" className="btn--sm" onClick={() => setRetryToken((value) => value + 1)}>
             Thử lại
           </Button>

@@ -7,6 +7,7 @@ import { EmptyState } from "../shared/ui/EmptyState";
 import { LockBanner, PageHeader, RowAction } from "../shared/ui/PageHeader";
 import { SegmentedTabs, type SegmentedTab } from "../shared/ui/SegmentedTabs";
 import { PageLoadingSkeleton } from "../shared/ui/Skeleton";
+import { LiveDataErrorState } from "../shared/ui/LiveDataErrorState";
 import { useToast } from "../shared/ui/Toast";
 import { useSession } from "../app/SessionContext";
 import { useLiveMonth } from "../hooks/useLiveMonth";
@@ -91,7 +92,8 @@ export function PaymentsPage() {
   const [searchParams] = useSearchParams();
   const { showToast } = useToast();
   const labelOf = useMemberLabel();
-  const live = useLiveMonth("payments", session.groupId, session.selectedPeriod);
+  const [liveRetryToken, setLiveRetryToken] = useState(0);
+  const live = useLiveMonth("payments", session.groupId, session.selectedPeriod, liveRetryToken);
   const previous = usePreviousDebts(session.groupId, session.selectedPeriod);
   const [activeTab, setActiveTab] = useState("suggest");
 
@@ -288,7 +290,13 @@ export function PaymentsPage() {
       ) : null}
 
       <div className="payments-page__body">
-        {!ready ? (
+        {live.errors?.expenses || live.errors?.payments ? (
+          <LiveDataErrorState
+            title="Không tải được thanh toán"
+            message={live.errors?.expenses || live.errors?.payments || "Không tải được thanh toán."}
+            onRetry={() => setLiveRetryToken((current) => current + 1)}
+          />
+        ) : !ready ? (
           <PageLoadingSkeleton stats={0} rows={4} />
         ) : activeTab === "suggest" ? (
           <section className="payments-suggest">

@@ -8,6 +8,7 @@ const EMPTY_SNAPSHOT: LiveMonthSnapshot = {
   expensesReady: false,
   paymentsReady: false,
   rentReady: false,
+  errors: { expenses: "", payments: "", rent: "" },
   groupId: "",
   period: "",
 };
@@ -18,6 +19,7 @@ export function useLiveMonth(
   consumerId: string,
   groupId: string | null | undefined,
   period: string | null | undefined,
+  retryToken = 0,
 ): LiveMonthSnapshot {
   const instanceIdRef = useRef<number>(0);
   if (!instanceIdRef.current) {
@@ -38,11 +40,12 @@ export function useLiveMonth(
       consumerId: `${consumerId}-${instanceIdRef.current}`,
       groupId,
       period,
+      retryToken,
       onUpdate: (payload) => setSnapshot(payload),
     });
 
     return unsubscribe;
-  }, [consumerId, groupId, period]);
+  }, [consumerId, groupId, period, retryToken]);
 
   return snapshot;
 }

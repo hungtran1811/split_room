@@ -6,6 +6,7 @@ import { MoneyRow } from "../shared/ui/MoneyRow";
 import { OverviewSection } from "../shared/ui/OverviewSection";
 import { PageHeader } from "../shared/ui/PageHeader";
 import { PageLoadingSkeleton, SkeletonList } from "../shared/ui/Skeleton";
+import { Button } from "../shared/ui/Button";
 import { useSession } from "../app/SessionContext";
 import { useLiveMonth } from "../hooks/useLiveMonth";
 import { useMemberLabel } from "../hooks/useMemberLabel";
@@ -15,15 +16,15 @@ import {
   buildLargestExpenses,
   buildMonthCompare,
   buildRentCollectionInsight,
+  sumExpenseAmounts,
 } from "../domain/report/insights";
 import { buildTopPayers } from "../domain/report/top-payers";
 import { DailySpendChart } from "../features/reports/DailySpendChart";
 import { MonthCompareCards } from "../features/reports/MonthCompareCards";
 import { RentCollectionCard } from "../features/reports/RentCollectionCard";
 import { TopPayerCharts } from "../features/reports/TopPayerCharts";
-import { fetchAllExpenses } from "../services/expense.service";
+import { fetchExpensesByPeriod } from "../services/expense.service";
 import type { ExpenseDoc } from "../types/models";
-import { getMonthRange } from "../core/period";
 
 function formatPeriodLabel(period: string): string {
   const [year, month] = String(period || "").split("-");
@@ -31,64 +32,93 @@ function formatPeriodLabel(period: string): string {
   return `Tháng ${Number(month)}/${year}`;
 }
 
+function ReportErrorState({
+  title,
+  message,
+  onRetry,
+}: {
+  title: string;
+  message: string;
+  onRetry: () => void;
+}) {
+  return (
+    <div role="alert">
+      <EmptyState
+        title={title}
+        description={message}
+        action={
+          <Button variant="ghost" onClick={onRetry}>
+            Thử lại
+          </Button>
+        }
+      />
+    </div>
+  );
+}
+
 export function ReportsPage() {
   const session = useSession();
   const labelOf = useMemberLabel();
-  const live = useLiveMonth("reports", session.groupId, session.selectedPeriod);
+  const [liveRetryToken, setLiveRetryToken] = useState(0);
+  const live = useLiveMonth(
+    "reports",
+    session.groupId,
+    session.selectedPeriod,
+    liveRetryToken,
+  );
   const previousPeriod = shiftPeriod(session.selectedPeriod, -1);
 
-  const [allExpenses, setAllExpenses] = useState<ExpenseDoc[]>([]);
-  const [allLoading, setAllLoading] = useState(true);
-  const [allError, setAllError] = useState("");
+  const [previousExpenses, setPreviousExpenses] = useState<ExpenseDoc[]>([]);
+  const [previousLoading, setPreviousLoading] = useState(true);
+  const [previousError, setPreviousError] = useState("");
+  const [previousRequest, setPreviousRequest] = useState(0);
 
   const myMemberId = session.memberProfile?.memberId || "";
 
   const monthExpenses = live.expenses as ExpenseDoc[];
   const monthReady = live.expensesReady;
   const rentReady = live.rentReady;
+  const monthError = live.errors?.expenses || "";
+  const rentError = live.errors?.rent || "";
 
   useEffect(() => {
-    if (!session.groupId) return;
-    let cancelled = false;
-    setAllLoading(true);
-    setAllError("");
+    if (!session.groupId) {
+      setPreviousExpenses([]);
+      setPreviousLoading(false);
+      setPreviousError("");
+      return;
+    }
 
-    // Một query all-time; tháng trước lọc client-side (tiết kiệm quota).
-    void fetchAllExpenses(session.groupId)
+    let cancelled = false;
+    setPreviousLoading(true);
+    setPreviousError("");
+    setPreviousExpenses([]);
+
+    void fetchExpensesByPeriod(session.groupId, previousPeriod)
       .then((items) => {
         if (cancelled) return;
-        setAllExpenses(items as ExpenseDoc[]);
+        setPreviousExpenses(items as ExpenseDoc[]);
       })
       .catch((error) => {
         if (cancelled) return;
-        setAllError((error as { message?: string })?.message || "Không tải được dữ liệu.");
-        setAllExpenses([]);
+        setPreviousError(
+          (error as { message?: string })?.message ||
+            "Không tải được dữ liệu tháng trước.",
+        );
       })
       .finally(() => {
-        if (!cancelled) setAllLoading(false);
+        if (!cancelled) setPreviousLoading(false);
       });
 
     return () => {
       cancelled = true;
     };
-  }, [session.groupId]);
-
-  const prevExpenses = useMemo(() => {
-    const { start, end } = getMonthRange(previousPeriod);
-    return allExpenses.filter((item) => {
-      const date = String(item.date || "");
-      return date >= start && date < end;
-    });
-  }, [allExpenses, previousPeriod]);
-
-  const prevLoading = allLoading;
-  const prevError = allError;
+  }, [session.groupId, previousPeriod, previousRequest]);
 
   const monthTop = useMemo(
     () => buildTopPayers(monthExpenses, { limit: 10 }),
     [monthExpenses],
   );
-  const allTimeTop = useMemo(() => buildTopPayers(allExpenses, { limit: 10 }), [allExpenses]);
   const dailySpend = useMemo(
     () => buildDailySpend(monthExpenses, session.selectedPeriod),
     [monthExpenses, session.selectedPeriod],
@@ -101,19 +131,18 @@ export function ReportsPage() {
     () =>
       buildMonthCompare(
         monthExpenses,
-        prevExpenses,
+        previousExpenses,
         session.selectedPeriod,
         previousPeriod,
       ),
-    [monthExpenses, prevExpenses, session.selectedPeriod, previousPeriod],
+    [monthExpenses, previousExpenses, session.selectedPeriod, previousPeriod],
   );
   const rentInsight = useMemo(
     () => buildRentCollectionInsight(live.rent as Record<string, unknown> | null),
     [live.rent],
   );
 
-  const monthTotal = monthTop.reduce((sum, row) => sum + row.total, 0);
-  const allTimeTotal = allTimeTop.reduce((sum, row) => sum + row.total, 0);
+  const monthTotal = sumExpenseAmounts(monthExpenses);
 
   const deltaTone =
     monthCompare.deltaTotal > 0
@@ -122,17 +151,33 @@ export function ReportsPage() {
         ? "positive"
         : "neutral";
   const deltaHint =
-    monthCompare.deltaPct === null
-      ? prevLoading
-        ? "…"
-        : "—"
-      : `${monthCompare.deltaTotal > 0 ? "+" : ""}${monthCompare.deltaPct}%`;
+    previousLoading
+      ? "…"
+      : previousError
+        ? "Không tải được"
+        : monthCompare.deltaPct === null
+          ? "—"
+          : `${monthCompare.deltaTotal > 0 ? "+" : ""}${monthCompare.deltaPct}%`;
+
+  function retryPreviousExpenses() {
+    setPreviousRequest((current) => current + 1);
+  }
+
+  function retryLiveMonth() {
+    setLiveRetryToken((current) => current + 1);
+  }
 
   return (
     <div className="reports-page">
       <PageHeader title="Báo cáo" />
 
-      {!monthReady ? (
+      {monthError ? (
+        <ReportErrorState
+          title="Không tải được báo cáo tháng"
+          message={monthError}
+          onRetry={retryLiveMonth}
+        />
+      ) : !monthReady ? (
         <PageLoadingSkeleton stats={3} rows={0} />
       ) : (
         <MetricGrid
@@ -147,15 +192,21 @@ export function ReportsPage() {
             {
               key: "prev",
               label: "Tháng trước",
-              value: prevLoading ? "…" : formatVND(monthCompare.previousTotal),
-              hint: prevLoading ? "…" : `${monthCompare.previousCount} khoản`,
+              value: previousLoading || previousError ? "—" : formatVND(monthCompare.previousTotal),
+              hint: previousLoading
+                ? "…"
+                : previousError
+                  ? "Không tải được"
+                  : `${monthCompare.previousCount} khoản`,
             },
             {
               key: "delta",
               label: "Chênh lệch",
-              value: prevLoading
+              value: previousLoading
                 ? "…"
-                : `${monthCompare.deltaTotal > 0 ? "+" : ""}${formatVND(monthCompare.deltaTotal)}`,
+                : previousError
+                  ? "—"
+                  : `${monthCompare.deltaTotal > 0 ? "+" : ""}${formatVND(monthCompare.deltaTotal)}`,
               hint: deltaHint,
               tone: deltaTone,
             },
@@ -164,7 +215,13 @@ export function ReportsPage() {
       )}
 
       <OverviewSection title="Chi theo ngày">
-        {!monthReady ? (
+        {monthError ? (
+          <ReportErrorState
+            title="Không tải được chi tiêu tháng này"
+            message={monthError}
+            onRetry={retryLiveMonth}
+          />
+        ) : !monthReady ? (
           <SkeletonList count={3} />
         ) : !dailySpend.length ? (
           <EmptyState
@@ -177,7 +234,13 @@ export function ReportsPage() {
       </OverviewSection>
 
       <OverviewSection title="Top khoản chi lớn nhất">
-        {!monthReady ? (
+        {monthError ? (
+          <ReportErrorState
+            title="Không tải được chi tiêu tháng này"
+            message={monthError}
+            onRetry={retryLiveMonth}
+          />
+        ) : !monthReady ? (
           <SkeletonList count={3} />
         ) : !largestExpenses.length ? (
           <EmptyState
@@ -201,17 +264,36 @@ export function ReportsPage() {
       </OverviewSection>
 
       <OverviewSection title="So với tháng trước">
-        {!monthReady || prevLoading ? (
+        {!monthReady || previousLoading ? (
           <SkeletonList count={2} />
-        ) : prevError ? (
-          <EmptyState title="Không so sánh được" description={prevError} />
+        ) : previousError ? (
+          <EmptyState
+            title="Không so sánh được"
+            description={previousError}
+            action={
+              <Button variant="ghost" onClick={retryPreviousExpenses}>
+                Thử lại
+              </Button>
+            }
+          />
+        ) : !previousExpenses.length ? (
+          <EmptyState
+            title="Chưa có chi tiêu tháng trước"
+            description="Khi có dữ liệu, phần so sánh sẽ hiện ở đây."
+          />
         ) : (
           <MonthCompareCards compare={monthCompare} />
         )}
       </OverviewSection>
 
       <OverviewSection title="Tiền nhà tháng này">
-        {!rentReady ? (
+        {rentError ? (
+          <ReportErrorState
+            title="Không tải được tiền nhà"
+            message={rentError}
+            onRetry={retryLiveMonth}
+          />
+        ) : !rentReady ? (
           <SkeletonList count={3} />
         ) : (
           <RentCollectionCard insight={rentInsight} myMemberId={myMemberId} />
@@ -219,7 +301,13 @@ export function ReportsPage() {
       </OverviewSection>
 
       <OverviewSection title={`Top chi ${formatPeriodLabel(session.selectedPeriod)}`}>
-        {!monthReady ? (
+        {monthError ? (
+          <ReportErrorState
+            title="Không tải được chi tiêu tháng này"
+            message={monthError}
+            onRetry={retryLiveMonth}
+          />
+        ) : !monthReady ? (
           <SkeletonList count={4} />
         ) : !monthTop.length ? (
           <EmptyState
@@ -231,20 +319,6 @@ export function ReportsPage() {
         )}
       </OverviewSection>
 
-      <OverviewSection title="Top chi từ đầu đến nay">
-        {allLoading ? (
-          <SkeletonList count={4} />
-        ) : allError ? (
-          <EmptyState title="Không tải được báo cáo" description={allError} />
-        ) : !allTimeTop.length ? (
-          <EmptyState
-            title="Chưa có dữ liệu"
-            description="Khi nhóm có khoản chi, xếp hạng sẽ hiện ở đây."
-          />
-        ) : (
-          <TopPayerCharts rows={allTimeTop} total={allTimeTotal} myMemberId={myMemberId} />
-        )}
-      </OverviewSection>
     </div>
   );
 }
