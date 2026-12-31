@@ -11,6 +11,7 @@ import { BottomSheet } from "../../shared/ui/BottomSheet";
 import { Button } from "../../shared/ui/Button";
 import { useToast } from "../../shared/ui/Toast";
 import { useSession } from "../../app/SessionContext";
+import { BankLogo } from "../../shared/ui/BankLogo";
 
 export type VietQrTarget = {
   fromId: string;
@@ -122,6 +123,13 @@ export function VietQrSheet({ target, labelOf, onClose, canConfirm = false, onCo
             Mở app ngân hàng và quét mã. Số tiền và nội dung đã được điền sẵn.
           </p>
           <dl className="vietqr__details">
+            <div className="vietqr__bank">
+              <BankLogo bank={bank} size="md" />
+              <div>
+                <strong>{bank?.shortName || account.bankBin}</strong>
+                <span>{bank?.name || "Ngân hàng nhận tiền"}</span>
+              </div>
+            </div>
             <div className="vietqr__row">
               <dt>Số tiền</dt>
               <dd className="vietqr__amount">{formatVND(amount)}</dd>

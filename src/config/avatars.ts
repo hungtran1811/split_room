@@ -39,8 +39,25 @@ export const CHART_COLORS: Record<string, string> = {
   thuy: "#DB2777",
 };
 
+const CHART_PALETTE = [
+  "#2563EB",
+  "#0F766E",
+  "#7C3AED",
+  "#D97706",
+  "#E11D48",
+  "#0891B2",
+  "#65A30D",
+  "#9333EA",
+];
+
 export function chartColorOf(memberId: string): string {
-  return CHART_COLORS[memberId] || "#64748B";
+  if (CHART_COLORS[memberId]) return CHART_COLORS[memberId];
+  const key = String(memberId || "member");
+  let hash = 0;
+  for (let index = 0; index < key.length; index += 1) {
+    hash = (hash * 31 + key.charCodeAt(index)) >>> 0;
+  }
+  return CHART_PALETTE[hash % CHART_PALETTE.length] || "#64748B";
 }
 
 export function isPetAvatarSrc(src: string | null | undefined): boolean {

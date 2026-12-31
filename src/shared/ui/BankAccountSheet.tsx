@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BANKS } from "../../config/banks";
+import { BANKS, bankByBin } from "../../config/banks";
 import {
   BANK_ACCOUNT_NAME_MAX_LENGTH,
   readBankAccount,
@@ -9,6 +9,7 @@ import { useSession } from "../../app/SessionContext";
 import { useToast } from "./Toast";
 import { BottomSheet } from "./BottomSheet";
 import { Button } from "./Button";
+import { BankLogo } from "./BankLogo";
 
 type BankAccountSheetProps = {
   open: boolean;
@@ -25,6 +26,7 @@ export function BankAccountSheet({ open, onClose }: BankAccountSheetProps) {
   const [error, setError] = useState("");
 
   const current = readBankAccount(session.memberProfile);
+  const selectedBank = bankByBin(bankBin);
 
   useEffect(() => {
     if (!open) return;
@@ -107,6 +109,15 @@ export function BankAccountSheet({ open, onClose }: BankAccountSheetProps) {
               </option>
             ))}
           </select>
+          {selectedBank ? (
+            <div className="bank-account-preview">
+              <BankLogo bank={selectedBank} size="md" />
+              <div>
+                <strong>{selectedBank.shortName}</strong>
+                <span>{selectedBank.name}</span>
+              </div>
+            </div>
+          ) : null}
         </div>
         <div className="form-field">
           <label className="form-label" htmlFor="bankAccountNo">
