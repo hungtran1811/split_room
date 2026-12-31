@@ -12,6 +12,12 @@ type MonthConsumer = {
   onUpdate?: (payload: LiveMonthSnapshot) => void;
 };
 
+export type LiveMonthErrors = {
+  expenses: string;
+  payments: string;
+  rent: string;
+};
+
 export type LiveMonthSnapshot = {
   expenses: Record<string, unknown>[];
   payments: Record<string, unknown>[];
@@ -19,6 +25,7 @@ export type LiveMonthSnapshot = {
   expensesReady: boolean;
   paymentsReady: boolean;
   rentReady: boolean;
+  errors: LiveMonthErrors;
   groupId: string;
   period: string;
 };
@@ -41,6 +48,7 @@ let rent: Record<string, unknown> | null = null;
 let expensesReady = false;
 let paymentsReady = false;
 let rentReady = false;
+let errors: LiveMonthErrors = { expenses: "", payments: "", rent: "" };
 
 let unsubExpenses: Unsubscribe | null = null;
 let unsubPayments: Unsubscribe | null = null;
@@ -59,6 +67,7 @@ function notifyConsumers(): void {
       expensesReady,
       paymentsReady,
       rentReady,
+      errors,
       groupId: activeGroupId,
       period: activePeriod,
     });
@@ -82,28 +91,41 @@ function startWatchers(groupId: string, period: string): void {
   expensesReady = false;
   paymentsReady = false;
   rentReady = false;
+  errors = { expenses: "", payments: "", rent: "" };
 
   unsubExpenses = watchMonthExpenses(groupId, period, (items) => {
     expenses = items;
     expensesReady = true;
+    errors = { ...errors, expenses: "" };
+    notifyConsumers();
+  }, (error) => {
+    errors = { ...errors, expenses: error.message };
     notifyConsumers();
   });
 
   unsubPayments = watchMonthPayments(groupId, period, (items) => {
     payments = items;
     paymentsReady = true;
+    errors = { ...errors, payments: "" };
+    notifyConsumers();
+  }, (error) => {
+    errors = { ...errors, payments: error.message };
     notifyConsumers();
   });
 
   unsubRent = watchRentByPeriod(groupId, period, (docData) => {
     rent = docData;
     rentReady = true;
+    errors = { ...errors, rent: "" };
+    notifyConsumers();
+  }, (error) => {
+    errors = { ...errors, rent: error.message };
     notifyConsumers();
   });
 }
 
-function ensureHub(groupId: string, period: string): void {
-  const nextKey = hubKey(groupId, period);
+function ensureHub(groupId: string, period: string, retryToken: number): void {
+  const nextKey = `${hubKey(groupId, period)}::${retryToken}`;
   if (nextKey === activeKey) return;
 
   activeKey = nextKey;
@@ -116,18 +138,20 @@ export function subscribeLiveMonthData({
   consumerId,
   groupId,
   period,
+  retryToken,
   onUpdate,
 }: {
   consumerId?: string;
   groupId?: string;
   period?: string;
+  retryToken?: number;
   onUpdate?: (payload: LiveMonthSnapshot) => void;
 } = {}): () => void {
   if (!consumerId || !groupId || !period) {
     return () => {};
   }
 
-  ensureHub(groupId, period);
+  ensureHub(groupId, period, retryToken || 0);
 
   monthConsumers.set(consumerId, { onUpdate });
 
@@ -138,6 +162,7 @@ export function subscribeLiveMonthData({
     expensesReady,
     paymentsReady,
     rentReady,
+    errors,
     groupId: activeGroupId,
     period: activePeriod,
   });
@@ -189,6 +214,7 @@ export function getLiveMonthSnapshot(): LiveMonthSnapshot {
     expensesReady,
     paymentsReady,
     rentReady,
+    errors,
     groupId: activeGroupId,
     period: activePeriod,
   };

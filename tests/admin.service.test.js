@@ -59,7 +59,7 @@ describe("admin service", () => {
     batchCommit.mockClear();
   });
 
-  it("normalizes member diagnostics for legacy role, mapping mismatch, and unknown roster", () => {
+  it("normalizes member diagnostics for legacy role and unknown roster", () => {
     const normalized = normalizeMemberForAdmin({
       uid: "legacy-uid",
       email: "someone@example.com",
@@ -74,7 +74,7 @@ describe("admin service", () => {
 
     const unknownRoster = normalizeMemberForAdmin({
       uid: "x",
-      email: "hungtran00.nt@gmail.com",
+      email: "owner@example.test",
       memberId: "mystery",
       role: "member",
     });
@@ -89,19 +89,19 @@ describe("admin service", () => {
       membersSnapshot([
         {
           uid: "8tgX0c2IBbTx0k0oIZgn7w2H12b2",
-          email: "hungtran00.nt@gmail.com",
+          email: "owner@example.test",
           memberId: "hung",
           role: "owner",
         },
         {
           uid: "backup-admin-uid",
-          email: "huynhnhatthinh.2003@gmail.com",
+          email: "admin-one@example.test",
           memberId: "thinh",
           role: "admin",
         },
         {
           uid: "backup-admin-2-uid",
-          email: "huynhthanhthao14062001@gmail.com",
+          email: "admin-two@example.test",
           memberId: "thao",
           role: "admin",
         },
@@ -131,19 +131,19 @@ describe("admin service", () => {
       membersSnapshot([
         {
           uid: "8tgX0c2IBbTx0k0oIZgn7w2H12b2",
-          email: "hungtran00.nt@gmail.com",
+          email: "owner@example.test",
           memberId: "hung",
           role: "owner",
         },
         {
           uid: "old-admin-uid",
-          email: "huynhnhatthinh.2003@gmail.com",
+          email: "admin-one@example.test",
           memberId: "thinh",
           role: "admin",
         },
         {
           uid: "target-uid",
-          email: "huynhthanhthao14062001@gmail.com",
+          email: "admin-two@example.test",
           memberId: "thao",
           role: "member",
         },
@@ -168,25 +168,25 @@ describe("admin service", () => {
       membersSnapshot([
         {
           uid: "8tgX0c2IBbTx0k0oIZgn7w2H12b2",
-          email: "hungtran00.nt@gmail.com",
+          email: "owner@example.test",
           memberId: "hung",
           role: "owner",
         },
         {
           uid: "admin-1",
-          email: "huynhnhatthinh.2003@gmail.com",
+          email: "admin-one@example.test",
           memberId: "thinh",
           role: "admin",
         },
         {
           uid: "admin-2",
-          email: "huynhthanhthao14062001@gmail.com",
+          email: "admin-two@example.test",
           memberId: "thao",
           role: "admin",
         },
         {
           uid: "target-uid",
-          email: "thanhthuyhuynh1712@gmail.com",
+          email: "member@example.test",
           memberId: "thuy",
           role: "member",
         },
@@ -206,13 +206,13 @@ describe("admin service", () => {
       membersSnapshot([
         {
           uid: "8tgX0c2IBbTx0k0oIZgn7w2H12b2",
-          email: "hungtran00.nt@gmail.com",
+          email: "owner@example.test",
           memberId: "hung",
           role: "owner",
         },
         {
           uid: "backup-admin-uid",
-          email: "huynhnhatthinh.2003@gmail.com",
+          email: "admin-one@example.test",
           memberId: "thinh",
           role: "admin",
         },

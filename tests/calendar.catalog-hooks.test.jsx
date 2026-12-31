@@ -18,6 +18,19 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("calendar catalog access lifecycle", () => {
+  it("keeps the group calendar available when private-calendar provisioning is denied", async () => {
+    service.ensure.mockRejectedValueOnce(new Error("Bạn không có quyền thực hiện thao tác này."));
+    const { result } = renderHook(() => useCalendars("test-group", "test-a"));
+    await waitFor(() => expect(listeners).toHaveLength(1));
+
+    act(() => listeners[0].next([]));
+    await waitFor(() => expect(result.current.ready).toBe(true));
+
+    expect(result.current.calendars.map((calendar) => calendar.kind)).toEqual(["group"]);
+    expect(result.current.error).toBe("");
+    await waitFor(() => expect(result.current.provisioningError).toContain("không có quyền"));
+  });
+
   it("does not publish even a virtual calendar before server confirmation", async () => {
     const { result } = renderHook(() => useCalendars("test-group", "test-a"));
     await waitFor(() => expect(listeners).toHaveLength(1));

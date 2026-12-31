@@ -14,12 +14,14 @@
     "test:rules": "node scripts/run-firestore-emulator.mjs exec",
     "emu": "node scripts/run-firestore-emulator.mjs start",
     "backfill:rents": "node scripts/backfill-rents.mjs",
-    "verify:data": "node scripts/verify-rent-data.mjs"
+    "verify:data": "node scripts/verify-rent-data.mjs",
+    "verify:membership": "node scripts/verify-membership.mjs"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^5.0.0",
     "@testing-library/jest-dom": "^7.0.0",
     "@testing-library/react": "^16.3.2",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
     "@vitejs/plugin-react": "^5.2.0",
@@ -32,6 +34,7 @@
   },
   "dependencies": {
     "firebase": "^12.17.0",
+    "qrcode": "^1.5.4",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-router-dom": "^7.18.2"

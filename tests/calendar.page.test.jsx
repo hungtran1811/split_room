@@ -26,6 +26,29 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe("calendar page access changes", () => {
+  it("shows an explicit empty state when the confirmed scope has no events", () => {
+    context.live = { ready: true, error: "", entries: [] };
+    render(<CalendarPage />);
+    expect(screen.getByRole("status").textContent).toContain("Chưa có sự kiện hiển thị");
+  });
+
+  it("offers a retry action when calendar access fails", () => {
+    context.catalog = { ...context.catalog, ready: false, error: "Không tải được lịch." };
+    context.live = { entries: [], ready: false, error: "" };
+    render(<CalendarPage />);
+    expect(screen.getByRole("alert").textContent).toContain("Không tải được lịch.");
+    expect(screen.getByRole("button", { name: "Thử lại" })).toBeTruthy();
+  });
+
+  it("keeps group calendar actions available while private provisioning fails", () => {
+    context.catalog = { ...context.catalog, provisioningError: "private calendar provisioning failed" };
+    render(<CalendarPage />);
+    expect(screen.getByRole("status")).toBeTruthy();
+    const addButton = screen.getAllByRole("button").find((button) => /^Th.*m$/.test(button.textContent?.trim() || ""));
+    expect(addButton).toBeTruthy();
+    expect(addButton?.hasAttribute("disabled")).toBe(false);
+  });
+
   it("closes a visible event when its calendar is revoked without opening a create form", () => {
     const { rerender } = render(<CalendarPage />);
     fireEvent.click(screen.getByRole("button", { name: /Nội dung riêng A–B/ }));

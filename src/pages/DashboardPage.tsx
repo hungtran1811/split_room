@@ -7,6 +7,7 @@ import { MetricGrid } from "../shared/ui/MetricTile";
 import { MoneyRow } from "../shared/ui/MoneyRow";
 import { OverviewSection } from "../shared/ui/OverviewSection";
 import { PageLoadingSkeleton } from "../shared/ui/Skeleton";
+import { LiveDataErrorState } from "../shared/ui/LiveDataErrorState";
 import { useToast } from "../shared/ui/Toast";
 import { LockBanner, PageHeader } from "../shared/ui/PageHeader";
 import { useSession } from "../app/SessionContext";
@@ -15,8 +16,7 @@ import {
   filterMyPreviousDebts,
   usePreviousDebts,
 } from "../hooks/usePreviousDebts";
-import { ROSTER, ROSTER_IDS } from "../config/roster";
-import { resolveMemberIdFromEmail } from "../config/members.map";
+import { ROSTER } from "../config/roster";
 import { canAddExpense, canOperateMonth, canViewFullSettlement } from "../core/roles";
 import { collectRecentNotes } from "../features/expenses/quickEntry";
 import { ExpenseFormSheet } from "../features/expenses/ExpenseFormSheet";
@@ -45,15 +45,14 @@ export function DashboardPage() {
   const [closing, setClosing] = useState(false);
   const [expenseSheetOpen, setExpenseSheetOpen] = useState(false);
   const [nicknameOpen, setNicknameOpen] = useState(false);
+  const [liveRetryToken, setLiveRetryToken] = useState(0);
 
-  const myMemberId =
-    session.memberProfile?.memberId ||
-    resolveMemberIdFromEmail(session.user?.email) ||
-    ROSTER_IDS[0];
+  const myMemberId = session.memberProfile?.memberId || "";
 
-  const live = useLiveMonth("dashboard", session.groupId, session.selectedPeriod);
+  const live = useLiveMonth("dashboard", session.groupId, session.selectedPeriod, liveRetryToken);
   const previous = usePreviousDebts(session.groupId, session.selectedPeriod);
   const ready = live.expensesReady && live.paymentsReady && live.rentReady;
+  const liveError = live.errors?.expenses || live.errors?.payments || live.errors?.rent;
 
   const liveView = useMemo(() => {
     return buildMonthlySettlementView({
@@ -201,7 +200,13 @@ export function DashboardPage() {
   if (!ready) {
     return (
       <div className="dashboard-page overview-page">
-        <PageLoadingSkeleton stats={4} rows={4} />
+        {liveError ? (
+          <LiveDataErrorState
+            title="Không tải được dữ liệu tổng quan"
+            message={liveError}
+            onRetry={() => setLiveRetryToken((current) => current + 1)}
+          />
+        ) : <PageLoadingSkeleton stats={4} rows={4} />}
       </div>
     );
   }

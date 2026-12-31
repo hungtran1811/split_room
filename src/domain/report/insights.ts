@@ -49,7 +49,7 @@ export type RentCollectionInsight = {
   rows: RentCollectionRow[];
 };
 
-function sumExpenseAmounts(expenses: InsightExpense[]): number {
+export function sumExpenseAmounts(expenses: InsightExpense[] = []): number {
   return toWholeVnd(
     (expenses || []).reduce((sum, item) => sum + toWholeVnd(item?.amount), 0),
   );

@@ -7,6 +7,7 @@ import { EmptyState } from "../shared/ui/EmptyState";
 import { LockBanner, PageHeader, RowAction } from "../shared/ui/PageHeader";
 import { SegmentedTabs, type SegmentedTab } from "../shared/ui/SegmentedTabs";
 import { PageLoadingSkeleton } from "../shared/ui/Skeleton";
+import { LiveDataErrorState } from "../shared/ui/LiveDataErrorState";
 import { useToast } from "../shared/ui/Toast";
 import { useSession } from "../app/SessionContext";
 import { useLiveMonth } from "../hooks/useLiveMonth";
@@ -14,9 +15,8 @@ import {
   filterMyPreviousDebts,
   usePreviousDebts,
 } from "../hooks/usePreviousDebts";
-import { ROSTER, ROSTER_IDS } from "../config/roster";
+import { ROSTER } from "../config/roster";
 import { useMemberLabel } from "../hooks/useMemberLabel";
-import { resolveMemberIdFromEmail } from "../config/members.map";
 import { canRecordPayment, canViewFullSettlement } from "../core/roles";
 import { getMonthRange, lastDayOfPeriod } from "../core/period";
 import { parseVndInput } from "../core/money";
@@ -28,6 +28,7 @@ import {
 } from "../domain/settlement/compute";
 import type { PaymentDoc } from "../types/models";
 import { addPayment, removePayment, updatePayment } from "../services/payment.service";
+import { VietQrSheet, type VietQrTarget } from "../features/payments/VietQrSheet";
 
 function formatPeriodShort(period: string): string {
   const [year, month] = String(period || "").split("-");
@@ -91,7 +92,8 @@ export function PaymentsPage() {
   const [searchParams] = useSearchParams();
   const { showToast } = useToast();
   const labelOf = useMemberLabel();
-  const live = useLiveMonth("payments", session.groupId, session.selectedPeriod);
+  const [liveRetryToken, setLiveRetryToken] = useState(0);
+  const live = useLiveMonth("payments", session.groupId, session.selectedPeriod, liveRetryToken);
   const previous = usePreviousDebts(session.groupId, session.selectedPeriod);
   const [activeTab, setActiveTab] = useState("suggest");
 
@@ -107,11 +109,9 @@ export function PaymentsPage() {
   const [editPayment, setEditPayment] = useState<EditPaymentState>({ open: false, paymentId: "", date: "", note: "" });
   const [editError, setEditError] = useState("");
   const [editSaving, setEditSaving] = useState(false);
+  const [qrTarget, setQrTarget] = useState<VietQrTarget | null>(null);
 
-  const myMemberId =
-    session.memberProfile?.memberId ||
-    resolveMemberIdFromEmail(session.user?.email) ||
-    ROSTER_IDS[0];
+  const myMemberId = session.memberProfile?.memberId || "";
 
   const canOperate = canRecordPayment(session.memberProfile) && !session.lockedSoft;
   const viewFull = canViewFullSettlement(session.memberProfile);
@@ -290,7 +290,13 @@ export function PaymentsPage() {
       ) : null}
 
       <div className="payments-page__body">
-        {!ready ? (
+        {live.errors?.expenses || live.errors?.payments ? (
+          <LiveDataErrorState
+            title="Không tải được thanh toán"
+            message={live.errors?.expenses || live.errors?.payments || "Không tải được thanh toán."}
+            onRetry={() => setLiveRetryToken((current) => current + 1)}
+          />
+        ) : !ready ? (
           <PageLoadingSkeleton stats={0} rows={4} />
         ) : activeTab === "suggest" ? (
           <section className="payments-suggest">
@@ -311,6 +317,19 @@ export function PaymentsPage() {
                         <div className="list-row__subtitle">{formatPeriodShort(item.period)}</div>
                       </div>
                       <div className="list-row__amount money-due">{formatVND(item.amount)}</div>
+                      <div className="list-row__actions">
+                        <RowAction
+                          label="Mã QR"
+                          onClick={() =>
+                            setQrTarget({
+                              fromId: myMemberId,
+                              toId: item.toId,
+                              amount: item.amount,
+                              period: item.period,
+                            })
+                          }
+                        />
+                      </div>
                     </article>
                   ))}
                 </div>
@@ -374,17 +393,34 @@ export function PaymentsPage() {
                         <div className={`list-row__amount ${iPay ? "money-due" : ""}`.trim()}>
                           {formatVND(item.amount)}
                         </div>
-                        {canOperate ? (
+                        {canOperate || iPay || viewFull ? (
                           <div className="list-row__actions">
-                            <RowAction
-                              label="Đã chuyển"
-                              variant="primary"
-                              onClick={() => openPaySheet(item, true)}
-                            />
-                            <RowAction
-                              label="Một phần"
-                              onClick={() => openPaySheet(item, false)}
-                            />
+                            {iPay || viewFull ? (
+                              <RowAction
+                                label="Mã QR"
+                                onClick={() =>
+                                  setQrTarget({
+                                    fromId: item.fromId,
+                                    toId: item.toId,
+                                    amount: item.amount,
+                                    period: session.selectedPeriod,
+                                  })
+                                }
+                              />
+                            ) : null}
+                            {canOperate ? (
+                              <>
+                                <RowAction
+                                  label="Đã chuyển"
+                                  variant="primary"
+                                  onClick={() => openPaySheet(item, true)}
+                                />
+                                <RowAction
+                                  label="Một phần"
+                                  onClick={() => openPaySheet(item, false)}
+                                />
+                              </>
+                            ) : null}
                           </div>
                         ) : null}
                       </article>
@@ -509,6 +545,8 @@ export function PaymentsPage() {
           </>
         )}
       </div>
+
+      <VietQrSheet target={qrTarget} labelOf={labelOf} onClose={() => setQrTarget(null)} />
 
       <BottomSheet open={paySheet.open} onClose={() => setPaySheet(emptyPaySheet())} title={paySheet.title}>
         <div className="form-grid">
