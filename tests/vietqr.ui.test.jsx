@@ -119,4 +119,29 @@ describe("VietQrSheet", () => {
     await waitFor(() => expect(navigator.clipboard.writeText).toHaveBeenCalledWith("0123456789"));
     expect(context.toast).toHaveBeenCalledWith(expect.objectContaining({ variant: "success" }));
   });
+
+  it("offers a clear completion action after showing the QR", async () => {
+    context.session.members = [
+      {
+        memberId: "member-b",
+        bankBin: "970436",
+        bankAccountNo: "0123456789",
+        bankAccountName: "TRAN VAN B",
+      },
+    ];
+    const onConfirm = vi.fn();
+    render(
+      <VietQrSheet
+        target={{ fromId: "member-a", toId: "member-b", amount: 120000, period: "2026-12" }}
+        labelOf={(id) => (id === "member-b" ? "Thành viên B" : "Thành viên A")}
+        onClose={vi.fn()}
+        canConfirm
+        onConfirm={onConfirm}
+      />,
+    );
+
+    expect(await screen.findByAltText(/Mã VietQR chuyển/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Đã chuyển xong" }));
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
 });

@@ -250,6 +250,7 @@ export function ExpensesPage() {
         onClose={() => setSheetOpen(false)}
         expense={editingExpense}
         noteSuggestions={noteSuggestions}
+        recentExpenses={expenses}
       />
     </div>
   );

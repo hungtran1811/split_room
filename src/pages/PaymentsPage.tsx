@@ -265,6 +265,20 @@ export function PaymentsPage() {
 
   const paymentTabs = viewFull ? TABS : TABS.filter((tab) => tab.id !== "matrix");
 
+  function confirmQrTransfer() {
+    if (!qrTarget) return;
+    const target = qrTarget;
+    setQrTarget(null);
+    openPaySheet(
+      {
+        fromId: target.fromId,
+        toId: target.toId,
+        amount: target.amount,
+      },
+      true,
+    );
+  }
+
   return (
     <div className="payments-page">
       <PageHeader
@@ -411,12 +425,12 @@ export function PaymentsPage() {
                             {canOperate ? (
                               <>
                                 <RowAction
-                                  label="Đã chuyển"
+                                  label="Đã chuyển đủ"
                                   variant="primary"
                                   onClick={() => openPaySheet(item, true)}
                                 />
                                 <RowAction
-                                  label="Một phần"
+                                  label="Ghi một phần"
                                   onClick={() => openPaySheet(item, false)}
                                 />
                               </>
@@ -546,14 +560,20 @@ export function PaymentsPage() {
         )}
       </div>
 
-      <VietQrSheet target={qrTarget} labelOf={labelOf} onClose={() => setQrTarget(null)} />
+      <VietQrSheet
+        target={qrTarget}
+        labelOf={labelOf}
+        onClose={() => setQrTarget(null)}
+        canConfirm={Boolean(qrTarget && canOperate)}
+        onConfirm={confirmQrTransfer}
+      />
 
       <BottomSheet open={paySheet.open} onClose={() => setPaySheet(emptyPaySheet())} title={paySheet.title}>
         <div className="form-grid">
           <p className="form-hint">
             {paySheet.lockAmount
-              ? `Ghi nhận đã chuyển đủ ${formatVND(Number(paySheet.amount))}.`
-              : `Số còn cần chuyển tối đa ${formatVND(paySheet.maxAmount || 0)}.`}
+              ? `Xác nhận đúng giao dịch ${formatVND(Number(paySheet.amount))} này đã chuyển từ ${labelOf(paySheet.fromId)} cho ${labelOf(paySheet.toId)}.`
+              : `Ghi nhận số tiền đã chuyển, tối đa ${formatVND(paySheet.maxAmount || 0)}.`}
           </p>
           <div className="form-grid form-grid--2">
             <div className="form-field">
@@ -605,7 +625,7 @@ export function PaymentsPage() {
           <div className="form-error">{payError}</div>
           <div className="btn-row">
             <Button variant="primary" onClick={() => void submitPaySheet()} disabled={paySaving}>
-              {paySaving ? "Đang lưu..." : "Xác nhận"}
+              {paySaving ? "Đang lưu..." : paySheet.lockAmount ? "Đã chuyển đủ" : "Ghi nhận một phần"}
             </Button>
             <Button variant="ghost" onClick={() => setPaySheet(emptyPaySheet())}>
               Hủy

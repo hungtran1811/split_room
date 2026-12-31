@@ -42,12 +42,6 @@ const NAV_ITEMS = [
     icon: <path d="M4 19V5M4 19h16M8 17V10M12 17V7M16 17v-4" />,
   },
   {
-    id: "calendar",
-    to: "/calendar",
-    label: "Lịch",
-    icon: <path d="M7 3v2M17 3v2M4 8h16M5 5h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8 12h3v3H8z" />,
-  },
-  {
     id: "rent",
     to: "/rent",
     label: "Tiền nhà",

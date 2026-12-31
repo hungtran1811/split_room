@@ -87,6 +87,9 @@ export function DashboardPage() {
   const rentShares = (rentDoc?.shares as Record<string, number>) || {};
   const rentPaid = (rentDoc?.paid as Record<string, number>) || {};
   const rentPayerId = String(rentDoc?.payerId || "hung");
+  const myRentDue = myMemberId && myMemberId !== rentPayerId
+    ? Math.max(0, Number(rentShares[myMemberId] || 0) - Number(rentPaid[myMemberId] || 0))
+    : 0;
 
   const myPayTotal = settlementPlan
     .filter((item) => item.fromId === myMemberId)
@@ -319,6 +322,48 @@ export function DashboardPage() {
         </div>
       </section>
 
+      <section className="home-tasks" aria-label="Việc cần làm">
+        <p className="section-label">Việc cần làm</p>
+        {canAddNow ? (
+          <div className="task-row">
+            <div className="task-row__body">
+              <div className="task-row__title">Thêm khoản chi mới</div>
+              <div className="task-row__meta">Ghi nhanh chi chung trong tháng này</div>
+            </div>
+            <Button variant="primary" className="btn--sm" onClick={openExpenseSheet}>
+              + Thêm
+            </Button>
+          </div>
+        ) : null}
+        {myPayTotal + oldDebtTotal > 0 ? (
+          <div className="task-row">
+            <div className="task-row__body">
+              <div className="task-row__title">Bạn còn khoản cần chuyển</div>
+              <div className="task-row__meta">Kiểm tra các khoản thanh toán đang chờ</div>
+            </div>
+            <div className="task-row__amount money-due">{formatVND(myPayTotal + oldDebtTotal)}</div>
+            <Button variant="ghost" className="btn--sm" onClick={() => navigate("/payments?tab=suggest")}>
+              Xử lý
+            </Button>
+          </div>
+        ) : null}
+        {myRentDue > 0 ? (
+          <div className="task-row">
+            <div className="task-row__body">
+              <div className="task-row__title">Tiền nhà của bạn chưa đủ</div>
+              <div className="task-row__meta">Kiểm tra phần tiền nhà trong tháng</div>
+            </div>
+            <div className="task-row__amount money-due">{formatVND(myRentDue)}</div>
+            <Button variant="ghost" className="btn--sm" onClick={() => navigate("/rent")}>
+              Xem
+            </Button>
+          </div>
+        ) : null}
+        {!canAddNow && myPayTotal + oldDebtTotal <= 0 && myRentDue <= 0 ? (
+          <p className="task-row__meta">Mọi khoản của bạn đang trong trạng thái ổn.</p>
+        ) : null}
+      </section>
+
       <div className="overview-grid">
         <OverviewSection
           title={viewFull ? "Ai cần chuyển cho ai" : "Khoản nợ liên quan bạn"}
@@ -512,6 +557,7 @@ export function DashboardPage() {
         open={expenseSheetOpen}
         onClose={() => setExpenseSheetOpen(false)}
         noteSuggestions={noteSuggestions}
+        recentExpenses={recentExpenses}
       />
       <NicknameSheet open={nicknameOpen} onClose={() => setNicknameOpen(false)} />
     </div>

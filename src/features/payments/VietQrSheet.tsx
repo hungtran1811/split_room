@@ -23,9 +23,11 @@ type VietQrSheetProps = {
   target: VietQrTarget | null;
   labelOf: (memberId: string) => string;
   onClose: () => void;
+  canConfirm?: boolean;
+  onConfirm?: () => void;
 };
 
-export function VietQrSheet({ target, labelOf, onClose }: VietQrSheetProps) {
+export function VietQrSheet({ target, labelOf, onClose, canConfirm = false, onConfirm }: VietQrSheetProps) {
   const session = useSession();
   const { showToast } = useToast();
   const [qrSrc, setQrSrc] = useState("");
@@ -95,6 +97,16 @@ export function VietQrSheet({ target, labelOf, onClose }: VietQrSheetProps) {
             nhận tiền” để bật QR.
           </p>
           <div className="vietqr__amount">{formatVND(amount)}</div>
+          {canConfirm && onConfirm ? (
+            <div className="btn-row">
+              <Button variant="primary" onClick={onConfirm}>
+                Đã chuyển xong
+              </Button>
+              <Button variant="ghost" onClick={onClose}>
+                Đóng
+              </Button>
+            </div>
+          ) : null}
         </div>
       ) : (
         <div className="vietqr">
@@ -150,6 +162,11 @@ export function VietQrSheet({ target, labelOf, onClose }: VietQrSheetProps) {
             </div>
           </dl>
           <div className="btn-row">
+            {canConfirm && onConfirm ? (
+              <Button variant="primary" onClick={onConfirm}>
+                Đã chuyển xong
+              </Button>
+            ) : null}
             <Button variant="ghost" onClick={onClose}>
               Đóng
             </Button>
