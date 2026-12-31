@@ -25,7 +25,7 @@ old launch blockers do not remain open by mistake.
 
 - Pull requests run unit tests, typecheck, functions tests, Firestore Rules tests
   and the Vite build.
-- Node 20 and Java 21 are documented by the workflow and deployment checklist.
+- CI uses Node 22 and Java 21 with the current GitHub Actions major versions.
 
 ### SR-04 — Netlify baseline headers
 

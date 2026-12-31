@@ -28,7 +28,7 @@ describe("calendar catalog access lifecycle", () => {
 
     expect(result.current.calendars.map((calendar) => calendar.kind)).toEqual(["group"]);
     expect(result.current.error).toBe("");
-    expect(result.current.provisioningError).toContain("không có quyền");
+    await waitFor(() => expect(result.current.provisioningError).toContain("không có quyền"));
   });
 
   it("does not publish even a virtual calendar before server confirmation", async () => {
