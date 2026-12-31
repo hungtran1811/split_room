@@ -5,6 +5,7 @@ import { EmptyState } from "../shared/ui/EmptyState";
 import { LockBanner, PageHeader } from "../shared/ui/PageHeader";
 import { MetricGrid } from "../shared/ui/MetricTile";
 import { PageLoadingSkeleton } from "../shared/ui/Skeleton";
+import { LiveDataErrorState } from "../shared/ui/LiveDataErrorState";
 import { useToast } from "../shared/ui/Toast";
 import { useSession } from "../app/SessionContext";
 import { useLiveMonth } from "../hooks/useLiveMonth";
@@ -28,7 +29,8 @@ export function ExpensesPage() {
   const session = useSession();
   const { showToast } = useToast();
   const labelOf = useMemberLabel();
-  const live = useLiveMonth("expenses", session.groupId, session.selectedPeriod);
+  const [liveRetryToken, setLiveRetryToken] = useState(0);
+  const live = useLiveMonth("expenses", session.groupId, session.selectedPeriod, liveRetryToken);
 
   const canAdd = canAddExpense(session.memberProfile, session.user?.email || "");
   const canEdit = canEditExpense(session.memberProfile) && !session.lockedSoft;
@@ -183,7 +185,13 @@ export function ExpensesPage() {
         ) : null}
       </div>
 
-      {!live.expensesReady ? (
+      {live.errors?.expenses ? (
+        <LiveDataErrorState
+          title="Không tải được chi tiêu"
+          message={live.errors.expenses}
+          onRetry={() => setLiveRetryToken((current) => current + 1)}
+        />
+      ) : !live.expensesReady ? (
         <PageLoadingSkeleton stats={0} rows={4} />
       ) : !visibleExpenses.length ? (
         <EmptyState
@@ -242,6 +250,7 @@ export function ExpensesPage() {
         onClose={() => setSheetOpen(false)}
         expense={editingExpense}
         noteSuggestions={noteSuggestions}
+        recentExpenses={expenses}
       />
     </div>
   );

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BANKS } from "../../config/banks";
+import { BANKS, bankByBin } from "../../config/banks";
 import {
   BANK_ACCOUNT_NAME_MAX_LENGTH,
   readBankAccount,
@@ -9,6 +9,7 @@ import { useSession } from "../../app/SessionContext";
 import { useToast } from "./Toast";
 import { BottomSheet } from "./BottomSheet";
 import { Button } from "./Button";
+import { BankLogo } from "./BankLogo";
 
 type BankAccountSheetProps = {
   open: boolean;
@@ -25,6 +26,7 @@ export function BankAccountSheet({ open, onClose }: BankAccountSheetProps) {
   const [error, setError] = useState("");
 
   const current = readBankAccount(session.memberProfile);
+  const selectedBank = bankByBin(bankBin);
 
   useEffect(() => {
     if (!open) return;
@@ -96,6 +98,8 @@ export function BankAccountSheet({ open, onClose }: BankAccountSheetProps) {
             id="bankBin"
             className="form-select"
             value={bankBin}
+            disabled={saving}
+            aria-invalid={Boolean(error)}
             onChange={(event) => setBankBin(event.target.value)}
           >
             <option value="">Chọn ngân hàng</option>
@@ -105,6 +109,15 @@ export function BankAccountSheet({ open, onClose }: BankAccountSheetProps) {
               </option>
             ))}
           </select>
+          {selectedBank ? (
+            <div className="bank-account-preview">
+              <BankLogo bank={selectedBank} size="md" />
+              <div>
+                <strong>{selectedBank.shortName}</strong>
+                <span>{selectedBank.name}</span>
+              </div>
+            </div>
+          ) : null}
         </div>
         <div className="form-field">
           <label className="form-label" htmlFor="bankAccountNo">
@@ -113,9 +126,11 @@ export function BankAccountSheet({ open, onClose }: BankAccountSheetProps) {
           <input
             id="bankAccountNo"
             className="form-input"
-            inputMode="numeric"
+            inputMode="text"
             autoComplete="off"
             value={accountNo}
+            disabled={saving}
+            aria-invalid={Boolean(error)}
             onChange={(event) => setAccountNo(event.target.value)}
           />
         </div>
@@ -130,10 +145,15 @@ export function BankAccountSheet({ open, onClose }: BankAccountSheetProps) {
             maxLength={BANK_ACCOUNT_NAME_MAX_LENGTH}
             placeholder="NGUYEN VAN A"
             value={accountName}
+            disabled={saving}
             onChange={(event) => setAccountName(event.target.value)}
           />
         </div>
-        {error ? <div className="form-error">{error}</div> : null}
+        {error ? (
+          <div className="form-error" role="alert">
+            {error}
+          </div>
+        ) : null}
       </div>
     </BottomSheet>
   );

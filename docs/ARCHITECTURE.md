@@ -5,11 +5,11 @@ Nguồn sự thật sau rebuild greenfield Vite + React 19 + TypeScript. Firebas
 ## 1. Ai đăng nhập được
 
 - Google Sign-In qua Firebase Auth.
-- UX allowlist email (client) + membership thật trong `groups/P102/members/{uid}`.
-- Role (`owner` | `admin` | `member`) **chỉ** lấy từ Firestore — không hard-elevate bằng UID.
+- Client chỉ hiển thị thông báo khi tài khoản chưa có quyền; membership thật trong `groups/P102/members/{uid}` là nguồn quyền duy nhất.
+- Role (`owner` | `admin` | `member`) **chỉ** lấy từ Firestore — không hard-elevate bằng UID. Login chỉ đọc membership hiện có của nhóm cố định P102 và không tự tạo group/member.
 - Tài khoản chưa có member doc → báo lỗi, không tự tạo quyền.
 
-## 2. Bốn màn chính (+ Admin)
+## 2. Các màn chính (+ Admin)
 
 | Route | Việc làm |
 | ----- | -------- |
@@ -17,11 +17,13 @@ Nguồn sự thật sau rebuild greenfield Vite + React 19 + TypeScript. Firebas
 | `#/expenses` | CRUD chi tiêu, quick entry, lọc theo ngày/tháng |
 | `#/payments` | Gợi ý cấn trừ, lịch sử thanh toán, ma trận nợ |
 | `#/rent` | Tiền nhà tháng: items, shares, paid, progress |
+| `#/reports` | Tổng hợp chi tiêu, tiền nhà và biểu đồ theo tháng |
+| `#/calendar` | Lịch nhóm, lịch cá nhân và lịch chia sẻ riêng |
 | `#/admin` | Danh sách thành viên, promote/demote admin phụ (owner) |
 
-**Không có** `#/reports`, CSV export, sparkline/chart.
+`#/reports` là màn hình báo cáo nội bộ. Luồng mặc định tải tháng đang chọn và tháng trước. CSV export chưa được hỗ trợ.
 
-Shell: header + period chip + chuông thông báo + bottom nav 4 tab. Admin nằm trong menu profile.
+Shell: header + period chip + chuông thông báo + navigation. Admin nằm trong menu profile.
 
 ## 3. Tiền chảy thế nào
 

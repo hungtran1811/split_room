@@ -6,8 +6,11 @@ type DailySpendChartProps = {
 };
 
 function shortDay(date: string): string {
-  const day = String(date || "").slice(-2);
-  return day.startsWith("0") ? day.slice(1) : day || "-";
+  const parts = String(date || "").split("-");
+  const day = parts.at(-1) || "";
+  const month = parts.at(-2) || "";
+  if (!day || !month) return "-";
+  return `${day}/${month}`;
 }
 
 export function DailySpendChart({ rows }: DailySpendChartProps) {
@@ -16,19 +19,26 @@ export function DailySpendChart({ rows }: DailySpendChartProps) {
   const max = Math.max(1, ...rows.map((row) => row.total));
 
   return (
-    <div className="daily-spend-chart" role="img" aria-label="Chi tiêu theo ngày">
-      <div className="daily-spend-chart__bars">
+    <div className="daily-spend-chart" aria-label="Chi tiêu theo ngày">
+      <div className="daily-spend-chart__list" role="list">
         {rows.map((row) => {
-          const height = Math.max(6, (row.total / max) * 120);
+          const width = Math.max(4, (row.total / max) * 100);
           return (
-            <div key={row.date} className="daily-spend-chart__col" title={`${row.date}: ${formatVND(row.total)}`}>
-              <div className="daily-spend-chart__amount">{formatVND(row.total)}</div>
-              <div className="daily-spend-chart__track">
-                <span className="daily-spend-chart__fill" style={{ height: `${height}px` }} />
+            <article key={row.date} className="daily-spend-row" role="listitem">
+              <div className="daily-spend-row__date">
+                <strong>{shortDay(row.date)}</strong>
+                <span>Ngày chi</span>
               </div>
-              <div className="daily-spend-chart__label">{shortDay(row.date)}</div>
-              <div className="daily-spend-chart__count">{row.count} khoản</div>
-            </div>
+              <div className="daily-spend-row__body">
+                <div className="daily-spend-row__meta">
+                  {row.count} khoản chi
+                </div>
+                <div className="daily-spend-row__track" aria-hidden="true">
+                  <span className="daily-spend-row__fill" style={{ width: `${width}%` }} />
+                </div>
+              </div>
+              <div className="daily-spend-row__amount">{formatVND(row.total)}</div>
+            </article>
           );
         })}
       </div>

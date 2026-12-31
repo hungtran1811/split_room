@@ -23,7 +23,7 @@ import {
   resolvePendingGoogleRedirect,
   watchAuth,
 } from "../services/auth.service";
-import { ensureDefaultGroup } from "../services/group.service";
+import { getDefaultGroup } from "../services/group.service";
 import {
   upsertMemberProfile,
   watchGroupMembers,
@@ -142,7 +142,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setErrorMessage("");
 
       try {
-        const nextGroupId = await ensureDefaultGroup(nextUser);
+        const nextGroupId = await getDefaultGroup(nextUser);
         setGroupId(nextGroupId);
         await upsertMemberProfile(nextGroupId, nextUser);
 

@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { shiftPeriod } from "../core/period";
 import { isOwnerProfile } from "../core/roles";
-import { resolveMemberIdFromEmail } from "../config/members.map";
 import { logout } from "../services/auth.service";
 import { updateOwnAvatar } from "../services/member.service";
 import { NotificationBell } from "../features/notifications/NotificationBell";
@@ -41,12 +40,6 @@ const NAV_ITEMS = [
     to: "/reports",
     label: "Báo cáo",
     icon: <path d="M4 19V5M4 19h16M8 17V10M12 17V7M16 17v-4" />,
-  },
-  {
-    id: "calendar",
-    to: "/calendar",
-    label: "Lịch",
-    icon: <path d="M7 3v2M17 3v2M4 8h16M5 5h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8 12h3v3H8z" />,
   },
   {
     id: "rent",
@@ -101,10 +94,7 @@ export function AppShell() {
 
   const label = currentUserLabel(session);
   const owner = isOwnerProfile(session.memberProfile);
-  const myMemberId =
-    session.memberProfile?.memberId ||
-    resolveMemberIdFromEmail(session.user?.email) ||
-    "";
+  const myMemberId = session.memberProfile?.memberId || "";
   const myPhotoURL = String(session.memberProfile?.photoURL || "");
 
   async function handleLogout() {

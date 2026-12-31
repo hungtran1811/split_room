@@ -59,18 +59,24 @@ export function watchMonthExpenses(
   groupId: string,
   period: string,
   cb: (items: Array<Record<string, unknown> & { id: string }>) => void,
+  onError?: (error: Error) => void,
 ): Unsubscribe {
   const { start, end } = getMonthRange(period);
-  return watchExpensesByRange(groupId, start, end, cb);
+  return onError
+    ? watchExpensesByRange(groupId, start, end, cb, onError)
+    : watchExpensesByRange(groupId, start, end, cb);
 }
 
 export function watchMonthPayments(
   groupId: string,
   period: string,
   cb: (items: Array<Record<string, unknown> & { id: string }>) => void,
+  onError?: (error: Error) => void,
 ): Unsubscribe {
   const { start, end } = getMonthRange(period);
-  return watchPaymentsByRange(groupId, start, end, cb);
+  return onError
+    ? watchPaymentsByRange(groupId, start, end, cb, onError)
+    : watchPaymentsByRange(groupId, start, end, cb);
 }
 
 export async function loadMonthOps(groupId: string, period: string) {

@@ -102,7 +102,7 @@ describe("roles", () => {
     expect(canAddExpense(null)).toBe(false);
 
     expect(
-      canAddExpense(null, "huynhthanhthao14062001@gmail.com"),
+      canAddExpense(null, "admin-two@example.test"),
     ).toBe(true);
   });
 

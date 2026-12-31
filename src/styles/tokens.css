@@ -8,6 +8,14 @@
   --accent: #2563eb;
   --accent-2: #1d4ed8;
   --accent-soft: #dbeafe;
+  --accent-teal: #0f766e;
+  --accent-teal-soft: #ccfbf1;
+  --accent-violet: #7c3aed;
+  --accent-violet-soft: #ede9fe;
+  --accent-amber: #d97706;
+  --accent-amber-soft: #fef3c7;
+  --accent-rose: #e11d48;
+  --accent-rose-soft: #ffe4e6;
   --elev-1: 0 1px 2px rgba(14, 18, 27, 0.04);
   --elev-2: 0 10px 28px rgba(14, 18, 27, 0.08);
   --motion-fast: 0.16s ease;

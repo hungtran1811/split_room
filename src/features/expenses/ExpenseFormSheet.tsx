@@ -6,13 +6,17 @@ import { useToast } from "../../shared/ui/Toast";
 import { useSession } from "../../app/SessionContext";
 import { ROSTER, ROSTER_IDS } from "../../config/roster";
 import { useMemberLabel } from "../../hooks/useMemberLabel";
-import { resolveMemberIdFromEmail } from "../../config/members.map";
 import { defaultExpenseDateForPeriod, getMonthRange, lastDayOfPeriod } from "../../core/period";
 import { parseVndInput } from "../../core/money";
 import { buildWholeEqualShares, toWholeVnd } from "../../domain/money/whole-vnd";
 import type { ExpenseDoc } from "../../types/models";
 import { addExpense, updateExpense } from "../../services/expense.service";
-import { AMOUNT_PRESETS, formatPresetLabel, rememberNote } from "./quickEntry";
+import {
+  AMOUNT_PRESETS,
+  findLastRepeatableExpense,
+  formatPresetLabel,
+  rememberNote,
+} from "./quickEntry";
 
 type FormState = {
   date: string;
@@ -29,6 +33,7 @@ type ExpenseFormSheetProps = {
   onClose: () => void;
   expense?: ExpenseDoc | null;
   noteSuggestions?: string[];
+  recentExpenses?: ExpenseDoc[];
 };
 
 function buildEmptyForm(period: string, payerId: string): FormState {
@@ -91,21 +96,22 @@ export function ExpenseFormSheet({
   onClose,
   expense = null,
   noteSuggestions = [],
+  recentExpenses = [],
 }: ExpenseFormSheetProps) {
   const session = useSession();
   const { showToast } = useToast();
   const labelOf = useMemberLabel();
   const amountInputRef = useRef<HTMLInputElement>(null);
-  const myMemberId =
-    session.memberProfile?.memberId ||
-    resolveMemberIdFromEmail(session.user?.email) ||
-    ROSTER_IDS[0];
+  const myMemberId = session.memberProfile?.memberId || "";
 
   const [form, setForm] = useState<FormState>(() =>
     buildEmptyForm(session.selectedPeriod, myMemberId),
   );
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
+  const repeatableExpense = !expense
+    ? findLastRepeatableExpense(recentExpenses, myMemberId)
+    : null;
 
   useEffect(() => {
     if (!open) return;
@@ -128,6 +134,23 @@ export function ExpenseFormSheet({
         : [...current.participants, memberId];
       return { ...current, participants };
     });
+  }
+
+  function useRecentExpense() {
+    if (!repeatableExpense) return;
+    const participants = (repeatableExpense.participants || []).filter((id) =>
+      ROSTER_IDS.includes(id as (typeof ROSTER_IDS)[number]),
+    );
+    setForm((current) => ({
+      ...current,
+      amount: String(repeatableExpense.amount || ""),
+      payerId: repeatableExpense.payerId || current.payerId,
+      note: repeatableExpense.note || current.note,
+      participants: participants.length ? participants : current.participants,
+      equalSplit: true,
+      manualDebts: {},
+    }));
+    setFormError("");
   }
 
   async function handleSubmit() {
@@ -242,6 +265,14 @@ export function ExpenseFormSheet({
               </button>
             ))}
           </div>
+          {repeatableExpense ? (
+            <button type="button" className="quick-entry-repeat" onClick={useRecentExpense}>
+              Dùng lại lần trước
+              <span>
+                {repeatableExpense.note || "Khoản chi"} · {formatVND(Number(repeatableExpense.amount || 0))}
+              </span>
+            </button>
+          ) : null}
         </div>
 
         <div className="expense-form__row">

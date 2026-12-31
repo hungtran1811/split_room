@@ -123,6 +123,7 @@ export function watchRentByPeriod(
   groupId: string,
   period: string,
   callback: (docData: Record<string, unknown> | null) => void,
+  onError?: (error: Error) => void,
 ): Unsubscribe {
   let emitted = false;
 
@@ -150,7 +151,9 @@ export function watchRentByPeriod(
         return;
       }
 
+      const wrapped = wrapFirestoreError(error, `Không tải được tiền nhà tháng ${period}.`);
       console.error(`[rent] watch failed for rents/${period}`, error);
+      onError?.(wrapped);
     },
   );
 }

@@ -80,4 +80,31 @@ describe("live-data-hub", () => {
     expect(hubMocks.fetchExpensesBefore).toHaveBeenCalledTimes(1);
     expect(hubMocks.fetchPaymentsBefore).toHaveBeenCalledTimes(1);
   });
+
+  it("publishes watcher errors and restarts all watchers on retry", () => {
+    const updates = vi.fn();
+    const unsubscribe = subscribeLiveMonthData({
+      consumerId: "reports",
+      groupId: "P102",
+      period: "2026-06",
+      onUpdate: updates,
+    });
+
+    const onExpenseError = hubMocks.watchMonthExpenses.mock.calls[0][3];
+    onExpenseError(new Error("Không tải được chi tiêu."));
+
+    expect(updates.mock.lastCall[0].errors.expenses).toBe("Không tải được chi tiêu.");
+
+    unsubscribe();
+    const retryUnsubscribe = subscribeLiveMonthData({
+      consumerId: "reports",
+      groupId: "P102",
+      period: "2026-06",
+      retryToken: 1,
+      onUpdate: vi.fn(),
+    });
+
+    expect(hubMocks.watchMonthExpenses).toHaveBeenCalledTimes(2);
+    retryUnsubscribe();
+  });
 });

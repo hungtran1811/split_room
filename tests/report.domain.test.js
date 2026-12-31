@@ -5,6 +5,7 @@ import {
   applyPaymentsToBalances,
   buildMonthlyReport,
 } from "../src/domain/report/compute.js";
+import { sumExpenseAmounts } from "../src/domain/report/insights.js";
 
 describe("report domain", () => {
   it("builds a monthly report without rent", () => {
@@ -181,6 +182,7 @@ describe("report insights", () => {
       buildLargestExpenses,
       buildMonthCompare,
       buildRentCollectionInsight,
+      sumExpenseAmounts,
     } = await import("../src/domain/report/insights.js");
 
     const expenses = [
@@ -234,5 +236,18 @@ describe("report insights", () => {
     expect(rent?.rows.find((row) => row.memberId === "thuy")?.due).toBe(1000000);
     expect(rent?.rows.find((row) => row.memberId === "hung")?.due).toBe(0);
     expect(buildRentCollectionInsight(null)).toBeNull();
+  });
+
+  it("keeps totals based on every expense when payer rows are limited for display", async () => {
+    const { buildTopPayers } = await import("../src/domain/report/top-payers.js");
+    const expenses = Array.from({ length: 11 }, (_, index) => ({
+      payerId: `member-${index}`,
+      amount: 100,
+    }));
+
+    const rows = buildTopPayers(expenses, { limit: 10 });
+
+    expect(rows).toHaveLength(10);
+    expect(sumExpenseAmounts(expenses)).toBe(1100);
   });
 });

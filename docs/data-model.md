@@ -23,8 +23,15 @@ Fields:
 - `role`
 - `createdAt`
 - `updatedAt`
+- `bankBin` (optional, six-digit bank BIN)
+- `bankAccountNo` (optional, normalized account number)
+- `bankAccountName` (optional, normalized account holder name)
 
 `role` is the permission source of truth and must be one of `owner`, `admin`, or `member`.
+
+## Calendar
+
+The group calendar remains at `groups/{groupId}/calendarEntries/{entryId}`. Private and shared calendars use `groups/{groupId}/calendars/{calendarId}` and nested `entries/{entryId}` documents. Calendar access is derived from current group membership and the calendar audience.
 
 ## RentDoc
 
@@ -107,7 +114,7 @@ Fields may include:
 
 Month-close snapshots set `lockedSoft: true` and `snapshotType: "month-close"`.
 The `snapshot` map typically holds `balances`, `settlementPlan`, `rent`, and `members`.
-There is no Reports UI or CSV export in the React app; period snapshots exist for soft-lock and settlement freeze.
+The React app includes a Reports UI for monthly summaries and charts. CSV export is not supported. Period snapshots also exist for soft-lock and settlement freeze.
 
 ## Notification
 

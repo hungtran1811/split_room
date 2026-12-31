@@ -22,7 +22,10 @@ export function RentCollectionCard({ insight, myMemberId }: RentCollectionCardPr
   }
 
   const expected = Math.max(1, insight.collected + insight.remaining);
-  const collectedPct = Math.round((insight.collected / expected) * 100);
+  const collectedPct = Math.min(
+    100,
+    Math.max(0, Math.round((insight.collected / expected) * 100)),
+  );
 
   return (
     <div className="rent-collection">
@@ -78,7 +81,7 @@ export function RentCollectionCard({ insight, myMemberId }: RentCollectionCardPr
                   <div className="rent-collection__bar" aria-hidden="true">
                     <span
                       style={{
-                        width: `${row.share > 0 ? Math.min(100, (row.paid / row.share) * 100) : 0}%`,
+                        width: `${row.share > 0 ? Math.min(100, Math.max(0, (row.paid / row.share) * 100)) : 0}%`,
                         background: chartColorOf(row.memberId),
                       }}
                     />

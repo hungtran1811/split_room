@@ -7,6 +7,7 @@ import { MetricGrid } from "../shared/ui/MetricTile";
 import { MoneyRow } from "../shared/ui/MoneyRow";
 import { OverviewSection } from "../shared/ui/OverviewSection";
 import { PageLoadingSkeleton } from "../shared/ui/Skeleton";
+import { LiveDataErrorState } from "../shared/ui/LiveDataErrorState";
 import { useToast } from "../shared/ui/Toast";
 import { LockBanner, PageHeader } from "../shared/ui/PageHeader";
 import { useSession } from "../app/SessionContext";
@@ -15,8 +16,7 @@ import {
   filterMyPreviousDebts,
   usePreviousDebts,
 } from "../hooks/usePreviousDebts";
-import { ROSTER, ROSTER_IDS } from "../config/roster";
-import { resolveMemberIdFromEmail } from "../config/members.map";
+import { ROSTER } from "../config/roster";
 import { canAddExpense, canOperateMonth, canViewFullSettlement } from "../core/roles";
 import { collectRecentNotes } from "../features/expenses/quickEntry";
 import { ExpenseFormSheet } from "../features/expenses/ExpenseFormSheet";
@@ -45,15 +45,14 @@ export function DashboardPage() {
   const [closing, setClosing] = useState(false);
   const [expenseSheetOpen, setExpenseSheetOpen] = useState(false);
   const [nicknameOpen, setNicknameOpen] = useState(false);
+  const [liveRetryToken, setLiveRetryToken] = useState(0);
 
-  const myMemberId =
-    session.memberProfile?.memberId ||
-    resolveMemberIdFromEmail(session.user?.email) ||
-    ROSTER_IDS[0];
+  const myMemberId = session.memberProfile?.memberId || "";
 
-  const live = useLiveMonth("dashboard", session.groupId, session.selectedPeriod);
+  const live = useLiveMonth("dashboard", session.groupId, session.selectedPeriod, liveRetryToken);
   const previous = usePreviousDebts(session.groupId, session.selectedPeriod);
   const ready = live.expensesReady && live.paymentsReady && live.rentReady;
+  const liveError = live.errors?.expenses || live.errors?.payments || live.errors?.rent;
 
   const liveView = useMemo(() => {
     return buildMonthlySettlementView({
@@ -88,6 +87,9 @@ export function DashboardPage() {
   const rentShares = (rentDoc?.shares as Record<string, number>) || {};
   const rentPaid = (rentDoc?.paid as Record<string, number>) || {};
   const rentPayerId = String(rentDoc?.payerId || "hung");
+  const myRentDue = myMemberId && myMemberId !== rentPayerId
+    ? Math.max(0, Number(rentShares[myMemberId] || 0) - Number(rentPaid[myMemberId] || 0))
+    : 0;
 
   const myPayTotal = settlementPlan
     .filter((item) => item.fromId === myMemberId)
@@ -201,7 +203,13 @@ export function DashboardPage() {
   if (!ready) {
     return (
       <div className="dashboard-page overview-page">
-        <PageLoadingSkeleton stats={4} rows={4} />
+        {liveError ? (
+          <LiveDataErrorState
+            title="Không tải được dữ liệu tổng quan"
+            message={liveError}
+            onRetry={() => setLiveRetryToken((current) => current + 1)}
+          />
+        ) : <PageLoadingSkeleton stats={4} rows={4} />}
       </div>
     );
   }
@@ -312,6 +320,48 @@ export function DashboardPage() {
             </Button>
           )}
         </div>
+      </section>
+
+      <section className="home-tasks" aria-label="Việc cần làm">
+        <p className="section-label">Việc cần làm</p>
+        {canAddNow ? (
+          <div className="task-row">
+            <div className="task-row__body">
+              <div className="task-row__title">Thêm khoản chi mới</div>
+              <div className="task-row__meta">Ghi nhanh chi chung trong tháng này</div>
+            </div>
+            <Button variant="primary" className="btn--sm" onClick={openExpenseSheet}>
+              + Thêm
+            </Button>
+          </div>
+        ) : null}
+        {myPayTotal + oldDebtTotal > 0 ? (
+          <div className="task-row">
+            <div className="task-row__body">
+              <div className="task-row__title">Bạn còn khoản cần chuyển</div>
+              <div className="task-row__meta">Kiểm tra các khoản thanh toán đang chờ</div>
+            </div>
+            <div className="task-row__amount money-due">{formatVND(myPayTotal + oldDebtTotal)}</div>
+            <Button variant="ghost" className="btn--sm" onClick={() => navigate("/payments?tab=suggest")}>
+              Xử lý
+            </Button>
+          </div>
+        ) : null}
+        {myRentDue > 0 ? (
+          <div className="task-row">
+            <div className="task-row__body">
+              <div className="task-row__title">Tiền nhà của bạn chưa đủ</div>
+              <div className="task-row__meta">Kiểm tra phần tiền nhà trong tháng</div>
+            </div>
+            <div className="task-row__amount money-due">{formatVND(myRentDue)}</div>
+            <Button variant="ghost" className="btn--sm" onClick={() => navigate("/rent")}>
+              Xem
+            </Button>
+          </div>
+        ) : null}
+        {!canAddNow && myPayTotal + oldDebtTotal <= 0 && myRentDue <= 0 ? (
+          <p className="task-row__meta">Mọi khoản của bạn đang trong trạng thái ổn.</p>
+        ) : null}
       </section>
 
       <div className="overview-grid">
@@ -507,6 +557,7 @@ export function DashboardPage() {
         open={expenseSheetOpen}
         onClose={() => setExpenseSheetOpen(false)}
         noteSuggestions={noteSuggestions}
+        recentExpenses={recentExpenses}
       />
       <NicknameSheet open={nicknameOpen} onClose={() => setNicknameOpen(false)} />
     </div>

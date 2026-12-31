@@ -66,6 +66,7 @@ export function watchPaymentsByRange(
   start: string,
   end: string,
   cb: (items: Array<Record<string, unknown> & { id: string }>) => void,
+  onError?: (error: Error) => void,
 ): Unsubscribe {
   const firestore = requireDb();
   const ref = collection(firestore, "groups", groupId, "payments");
@@ -78,13 +79,17 @@ export function watchPaymentsByRange(
     orderBy("createdAt", "asc"),
   );
 
-  return onSnapshot(q, (snap) => {
-    const items = snap.docs.map((d) => ({
-      id: d.id,
-      ...d.data(),
-    }));
-    cb(items);
-  });
+  return onSnapshot(
+    q,
+    (snap) => {
+      const items = snap.docs.map((d) => ({
+        id: d.id,
+        ...d.data(),
+      }));
+      cb(items);
+    },
+    (error) => onError?.(error instanceof Error ? error : new Error("Không tải được thanh toán.")),
+  );
 }
 
 export async function updatePayment(

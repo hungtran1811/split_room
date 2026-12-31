@@ -7,6 +7,7 @@ import { EmptyState } from "../shared/ui/EmptyState";
 import { LockBanner, PageHeader, RowAction } from "../shared/ui/PageHeader";
 import { SegmentedTabs, type SegmentedTab } from "../shared/ui/SegmentedTabs";
 import { PageLoadingSkeleton } from "../shared/ui/Skeleton";
+import { LiveDataErrorState } from "../shared/ui/LiveDataErrorState";
 import { useToast } from "../shared/ui/Toast";
 import { useSession } from "../app/SessionContext";
 import { useLiveMonth } from "../hooks/useLiveMonth";
@@ -14,9 +15,8 @@ import {
   filterMyPreviousDebts,
   usePreviousDebts,
 } from "../hooks/usePreviousDebts";
-import { ROSTER, ROSTER_IDS } from "../config/roster";
+import { ROSTER } from "../config/roster";
 import { useMemberLabel } from "../hooks/useMemberLabel";
-import { resolveMemberIdFromEmail } from "../config/members.map";
 import { canRecordPayment, canViewFullSettlement } from "../core/roles";
 import { getMonthRange, lastDayOfPeriod } from "../core/period";
 import { parseVndInput } from "../core/money";
@@ -92,7 +92,8 @@ export function PaymentsPage() {
   const [searchParams] = useSearchParams();
   const { showToast } = useToast();
   const labelOf = useMemberLabel();
-  const live = useLiveMonth("payments", session.groupId, session.selectedPeriod);
+  const [liveRetryToken, setLiveRetryToken] = useState(0);
+  const live = useLiveMonth("payments", session.groupId, session.selectedPeriod, liveRetryToken);
   const previous = usePreviousDebts(session.groupId, session.selectedPeriod);
   const [activeTab, setActiveTab] = useState("suggest");
 
@@ -110,10 +111,7 @@ export function PaymentsPage() {
   const [editSaving, setEditSaving] = useState(false);
   const [qrTarget, setQrTarget] = useState<VietQrTarget | null>(null);
 
-  const myMemberId =
-    session.memberProfile?.memberId ||
-    resolveMemberIdFromEmail(session.user?.email) ||
-    ROSTER_IDS[0];
+  const myMemberId = session.memberProfile?.memberId || "";
 
   const canOperate = canRecordPayment(session.memberProfile) && !session.lockedSoft;
   const viewFull = canViewFullSettlement(session.memberProfile);
@@ -267,6 +265,20 @@ export function PaymentsPage() {
 
   const paymentTabs = viewFull ? TABS : TABS.filter((tab) => tab.id !== "matrix");
 
+  function confirmQrTransfer() {
+    if (!qrTarget) return;
+    const target = qrTarget;
+    setQrTarget(null);
+    openPaySheet(
+      {
+        fromId: target.fromId,
+        toId: target.toId,
+        amount: target.amount,
+      },
+      true,
+    );
+  }
+
   return (
     <div className="payments-page">
       <PageHeader
@@ -292,7 +304,13 @@ export function PaymentsPage() {
       ) : null}
 
       <div className="payments-page__body">
-        {!ready ? (
+        {live.errors?.expenses || live.errors?.payments ? (
+          <LiveDataErrorState
+            title="Không tải được thanh toán"
+            message={live.errors?.expenses || live.errors?.payments || "Không tải được thanh toán."}
+            onRetry={() => setLiveRetryToken((current) => current + 1)}
+          />
+        ) : !ready ? (
           <PageLoadingSkeleton stats={0} rows={4} />
         ) : activeTab === "suggest" ? (
           <section className="payments-suggest">
@@ -407,12 +425,12 @@ export function PaymentsPage() {
                             {canOperate ? (
                               <>
                                 <RowAction
-                                  label="Đã chuyển"
+                                  label="Đã chuyển đủ"
                                   variant="primary"
                                   onClick={() => openPaySheet(item, true)}
                                 />
                                 <RowAction
-                                  label="Một phần"
+                                  label="Ghi một phần"
                                   onClick={() => openPaySheet(item, false)}
                                 />
                               </>
@@ -542,14 +560,20 @@ export function PaymentsPage() {
         )}
       </div>
 
-      <VietQrSheet target={qrTarget} labelOf={labelOf} onClose={() => setQrTarget(null)} />
+      <VietQrSheet
+        target={qrTarget}
+        labelOf={labelOf}
+        onClose={() => setQrTarget(null)}
+        canConfirm={Boolean(qrTarget && canOperate)}
+        onConfirm={confirmQrTransfer}
+      />
 
       <BottomSheet open={paySheet.open} onClose={() => setPaySheet(emptyPaySheet())} title={paySheet.title}>
         <div className="form-grid">
           <p className="form-hint">
             {paySheet.lockAmount
-              ? `Ghi nhận đã chuyển đủ ${formatVND(Number(paySheet.amount))}.`
-              : `Số còn cần chuyển tối đa ${formatVND(paySheet.maxAmount || 0)}.`}
+              ? `Xác nhận đúng giao dịch ${formatVND(Number(paySheet.amount))} này đã chuyển từ ${labelOf(paySheet.fromId)} cho ${labelOf(paySheet.toId)}.`
+              : `Ghi nhận số tiền đã chuyển, tối đa ${formatVND(paySheet.maxAmount || 0)}.`}
           </p>
           <div className="form-grid form-grid--2">
             <div className="form-field">
@@ -601,7 +625,7 @@ export function PaymentsPage() {
           <div className="form-error">{payError}</div>
           <div className="btn-row">
             <Button variant="primary" onClick={() => void submitPaySheet()} disabled={paySaving}>
-              {paySaving ? "Đang lưu..." : "Xác nhận"}
+              {paySaving ? "Đang lưu..." : paySheet.lockAmount ? "Đã chuyển đủ" : "Ghi nhận một phần"}
             </Button>
             <Button variant="ghost" onClick={() => setPaySheet(emptyPaySheet())}>
               Hủy
